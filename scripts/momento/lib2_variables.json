@@ -1,13 +1,13 @@
 {
  "_nota": "LIB-2 · variables del sábado (ver LIB-2/02_pedro_variables_sabado_v01.md). fc.id = null y respaldo = false → placeholders T1/T3 con la etiqueta PLACEHOLDER. fc.id = null y respaldo = true → sin clip oficial a las 21:00: congelado T13 33,0 (09, condición 6) y T1/T3 sin etiqueta.",
  "fc": {
-  "id": null,
-  "fps": null,
-  "sha256": null,
-  "congelado_s": null,
-  "entrada_s": null,
+  "id": "7713346764337597703",
+  "fps": 29.97,
+  "sha256": "032b3c0968043eb27e231a5058b553db0c98c4acd2f62411b1c58e78300a7d66",
+  "congelado_s": 5.305,
+  "entrada_s": 3.537,
   "decisivo_f": 240,
-  "s5_desde_s": null,
+  "s5_desde_s": 14.3,
   "s7_desde_s": null,
   "audio_propio": "ambiente",
   "respaldo": false
@@ -48,13 +48,15 @@
  },
  "textos": {
   "apellido": "[APELLIDO]",
-  "goles_est": "[X]",
-  "goles_pal": "[Y]",
+  "goles_est": "0",
+  "goles_pal": "1",
   "penales_est": "[a]",
   "penales_pal": "[b]",
   "g2_empate_con_goles": false,
   "g1_gol_en_contra": false,
   "p1_por_penales": false,
-  "p1_solo_gol_de_palmeiras": false
- }
+  "p1_solo_gol_de_palmeiras": true
+ },
+ "version": "v02",
+ "_nota_sabado": "28/11 · P1 (Palmeiras 1-0, gol de Ramón Sosa). Clip @libertadores 7713346764337597703 (29,97 fps, 516 cuadros): S1/S3 congelado cuadro 159 (5,305 s, remate antes de entrar); S4 desde cuadro 106 (3,537 s), decisivo = cuadro 166 (la pelota entra junto al palo) en f240; S5 cuadros 429-500 (14,30 s: Muslera vuelve con la pelota). Sin ocasión de Estudiantes en lo publicado → S4 «POR UNO.». S7 de P sigue en T6."
 }

@@ -260,10 +260,12 @@ def capas(ver):
         K.append(L.capa(g, a, z, 450, nombre='giro'))
         K.append(L.capa(L.dato(tx['dato']), a + 12, z, 450 + g.height - 10, nombre='dato_res'))
     else:
+        # P1 (Roma, 28/11): el bloque de S5 baja 400 px al césped vacío para que se vea a Muslera volviendo con la pelota
+        y5 = 450 + (400 if ver == 'P1' else 0)
         g1 = L.placa_fit(tx['giro'][0]); g2 = L.placa_fit(tx['giro'][1])
-        K.append(L.capa(g1, a, z, 450, nombre='giro1'))
-        K.append(L.capa(g2, 330, z, 450 + g1.height - 20, nombre='giro2'))
-        K.append(L.capa(L.dato(tx['dato']), 330, z, 450 + g1.height - 20 + g2.height - 10, nombre='dato_res'))
+        K.append(L.capa(g1, a, z, y5, nombre='giro1'))
+        K.append(L.capa(g2, 330, z, y5 + g1.height - 20, nombre='giro2'))
+        K.append(L.capa(L.dato(tx['dato']), 330, z, y5 + g1.height - 20 + g2.height - 10, nombre='dato_res'))
     # S6 · VEREDICTO (nunca apellidos)
     a, z = fr['S6']
     if ver.startswith('G'):
@@ -478,7 +480,7 @@ def parcial(ver):
 
 def nombre(ver, sinmus=False):
     tag = ('_PLACEHOLDER' if PLACEHOLDER else '_RESPALDO' if RESPALDO else '') + ('' if con_locucion(ver) else '_SINLOCUCION')
-    v = ('v01' + ('_PARCIAL' if parcial(ver) else '')) if con_locucion(ver) else 'v00'
+    v = (VAR.get('version', 'v01') + ('_PARCIAL' if parcial(ver) else '')) if con_locucion(ver) else 'v00'
     return f'ROCCE_LIB2_{ver}{tag}{"_SINMUSICA" if sinmus else ""}_{v}.mp4'
 
 
