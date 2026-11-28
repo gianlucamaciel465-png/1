@@ -1,6 +1,6 @@
 # Motor común de los reels de la jornada 27/11/2026 (Colapinto, Merentiel): segmentos de video real, tarjetas,
 # textos en caja (tapan rótulos quemados en inglés de los clips oficiales), rótulo de fuente y mezcla con la voz dirigida.
-import os, sys, json
+import os, sys, json, hashlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "fomo"))
@@ -131,6 +131,8 @@ class Ventana:
 
 # ---------- render ----------
 def render(salida, N, segmentos, textos, sonido, voces, techo=0.8, extra_audio=None):
+    # HASHES=archivo.json guarda el sha1 de cada cuadro compuesto antes de codificar (para comparar versiones sin el ruido del códec)
+    HASHES = [] if os.environ.get("HASHES") else None
     """segmentos: lista de dict(c0, c1, fuente=callable(c, k) -> RGB) ; textos: lista de dict(c0, c1, capa, y, pop, sale, rotulo)
     sonido: callable(x, dur) que agrega efectos; voces: lista (t, arreglo); extra_audio: lista (t, arreglo) sin ducking."""
     cod = Codificador(salida + ".tmp.mp4")
@@ -151,8 +153,11 @@ def render(salida, N, segmentos, textos, sonido, voces, techo=0.8, extra_audio=N
                     pegar(img, t["capa"], t["x"], t["y"], al)
                 else:
                     pegar_esc(img, t["capa"], t["y"], pop(k, 4, t.get("pop", 1.12)) if t.get("pop", 1.12) != 1 else 1.0, al)
-        cod.poner(grano(img, 2.0, c))
+        fr = grano(img, 2.0, c)
+        if HASHES is not None: HASHES.append(hashlib.sha1(np.ascontiguousarray(fr).tobytes()).hexdigest()[:20])
+        cod.poner(fr)
     if "cerrar" in segmentos[-1]: segmentos[-1]["cerrar"]()
+    if HASHES is not None: json.dump(HASHES, open(os.environ["HASHES"], "w"))
     dur = N / FPS
     x = lienzo(dur)
     sonido(x, dur)
