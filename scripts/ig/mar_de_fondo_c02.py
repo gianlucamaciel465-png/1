@@ -19,7 +19,7 @@ HUMO = (214, 225, 233)
 NOCHE = (16, 28, 48)
 CEL = (170, 208, 240)
 M = 84
-V = "v01"
+V = os.environ.get("V", "v02")   # v02 (Roma doc 22): pregunta en la portada, orden L1 L6 L3 L5 L4 L2 L7, L3 sin «jean»
 OR = os.path.join(RAIZ, "ORIGINALES")
 GL = os.path.join(RAIZ, "TRABAJO/fomo/gl")
 S3453 = os.path.join(RAIZ, "TRABAJO/jornada3/h28/sdr_3453.mp4")
@@ -199,9 +199,10 @@ def papel_textos(titulo, chico, estrella_en=None):
 # 01 · portada: la negra puesta de espaldas (IMG_7793, 3,5 s; balcón, playa y ciudad). Hace par con la blanca del capítulo 01.
 im = cuadro(os.path.join(OR, "IMG_7793.mov"), 3.5)               # 2160×3840 tras la rotación
 a = grado(np.asarray(recorte(im, 0, 100, 2160, 2700, PW, PH)))
-a = degrade(degrade(a, 0, 260, 0.30), PH - 470, PH, 0.66, arriba=False)
+a = degrade(degrade(a, 0, 300, 0.50), PH - 470, PH, 0.66, arriba=False)
 c = capa()
-escribir(c, PW / 2, 64, "ROCCÉ", "inter_sb", 26, BLANCO, track=12, al="c", sombra=0.5)
+_q = "En la espalda, ¿ROCCÉ está impreso?"
+escribir(c, PW / 2, 38, _q, "serif", ajustar(_q, "serif", 52, PW - 2 * M), BLANCO, al="c", sombra=0.6)
 _a = ancho("Mar ", fuente("serif", 140)); _b = ancho("de fondo", fuente("serif_i", 140))
 _x = (PW - _a - _b) / 2
 escribir(c, _x, PH - 262, "Mar ", "serif", 140, BLANCO, sombra=0.42, radio=20)
@@ -210,7 +211,7 @@ escribir(c, PW / 2, PH - 92, "CAPÍTULO 02 · DE CERCA", "inter_m", 24, BLANCO, 
 guardar_png(grano(compo(a, c), 2.2, 1), nom(1, "png"))
 
 # 02 · video: el parche de cerca (IMG_5325 12,9–15,9 s: ROC → OCC con el pespunte → CÉ / Privée), sin audio, en loop
-lamina_video(2, os.path.join(GL, "sdr_5325_full.mp4"), 12.9, 90, 0,
+lamina_video(6, os.path.join(GL, "sdr_5325_full.mp4"), 12.9, 90, 0,
              papel_textos("En la espalda, ROCCÉ no está impreso.", "ROCCÉ es un parche de jean con pespunte."),
              wb=(1.0, 1.035, 0.975))
 
@@ -221,7 +222,7 @@ arriba = degrade(arriba, 670 - 230, 670, 0.55, arriba=False)
 abajo = degrade(abajo, 670 - 210, 670, 0.6, arriba=False)
 a = np.vstack([arriba, np.full((10, PW, 3), HUMO, np.uint8), abajo])
 c = capa()
-s1 = "En la negra, el jean es negro: tono sobre tono."
+s1 = "En la negra, ROCCÉ es negro: tono sobre tono."
 escribir(c, M, 670 - 92, s1, "serif", ajustar(s1, "serif", 50, PW - 2 * M), BLANCO, sombra=0.55)
 escribir(c, M, PH - 100, "Al sol, se marca.", "serif_i", 56, BLANCO, sombra=0.55)
 guardar_png(grano(compo(a, c), 2.2, 3), nom(3, "png"))
@@ -231,10 +232,10 @@ a = grado(np.asarray(fill_cover(srgb(os.path.join(RAIZ, "PRODUCTO", "blanca_fren
 c = capa()
 escribir(c, PW / 2, 92, "La estrella va", "serif", 84, NOCHE, al="c")
 escribir(c, PW / 2, 186, "donde falta una letra.", "serif_i", 84, NOCHE, al="c")
-guardar_png(grano(compo(a, c), 1.6, 4), nom(4, "png"))
+guardar_png(grano(compo(a, c), 1.6, 5), nom(5, "png"))
 
 # 05 · video: los dedos sobre el pecho de la negra (IMG_3453 1,9–4,6 s: el estampado entra entero; 0,2–1,6 se sale del cuadro)
-lamina_video(5, S3453, 1.9, 81, 715,
+lamina_video(4, S3453, 1.9, 81, 715,
              papel_textos(None, "Gris claro sobre negro.", estrella_en=("En el pecho, ROCCÉ y so f", "cking close.")),
              neutro=True)
 
@@ -244,7 +245,7 @@ a = degrade(a, PH - 520, PH, 0.66, arriba=False)
 c = capa()
 escribir(c, M, PH - 262, "De lejos se lee el nombre.", "serif", 64, BLANCO, sombra=0.5)
 escribir(c, M, PH - 182, "De cerca se ve el trabajo.", "serif_i", 64, BLANCO, sombra=0.5)
-guardar_png(grano(compo(a, c), 2.2, 6), nom(6, "png"))
+guardar_png(grano(compo(a, c), 2.2, 2), nom(2, "png"))
 
 # 07 · cierre: las dos remeras y la ola (IMG_7896, 5,7 s, a 1,16×) + ficha del logo original
 im = cuadro(os.path.join(OR, "IMG_7896.mov"), 5.7)
