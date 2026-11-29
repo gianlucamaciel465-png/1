@@ -24,7 +24,7 @@ SOLO = os.environ.get("SOLO", "123")                                # qué histo
 OR = os.path.join(RAIZ, "ORIGINALES")
 MG = "/mnt/project-files/material_gianluca/2026-11-26"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jornada"))
-from marca_comun import neutro_blancos as nb_marca, TM
+from marca_comun import neutro_blancos as nb_marca, TM, lila_a_neutro
 LOGO = os.path.join(RAIZ, "LOGO/rocce_logo.png")
 
 
@@ -176,8 +176,10 @@ if "2" in SOLO:
 # (los títulos) y debajo de la cursiva la tela lisa (placa de datos y link), así nada tapa el estampado.
 if "3" in SOLO:
     f = frames_hlg(os.path.join(MG, "IMG_5326.mov"), 1.0, 74)
-    f = estirar(f, 150, cy=0.45, zoom=0.03)
-    fr = [degrade(grado(nb_marca(a)), 0, 520, 0.55) for a in f]
+    # v02: acercamiento centrado (cy 0,5). Con cy 0,45 el recorte quedaba pegado arriba y la cursiva bajaba 31 px hacia la placa.
+    f = estirar(f, 150, cy=0.5 if V >= "v02" else 0.45, zoom=0.03)
+    # v02: sombras lila de la tela a gris (Roma doc 17), solo debajo de la madera de arriba (y ≥ 420)
+    fr = [degrade(grado(lila_a_neutro(nb_marca(a), 420) if V >= "v02" else nb_marca(a)), 0, 520, 0.55) for a in f]
     REVELA = 54                                                       # 1,8 s
     c1 = capa()
     renglon(c1, 232, [("HASTA EL LUNES 30/11,", "inter_sb", 36, CEL)], track=5, sombra=0.7)
@@ -187,12 +189,14 @@ if "3" in SOLO:
     renglon(c2, 272, [("$48.750", "serif_i", 150, BLANCO)], sombra=0.6, radio=18)
     c3 = capa()
     pl = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
-    ImageDraw.Draw(pl).rounded_rectangle([150, 1060, 930, 1206], radius=30, fill=(8, 14, 26, 160))
+    BAJA = 40 if V >= "v02" else 0                                    # v02: aire bajo la cursiva (Roma doc 17)
+    ImageDraw.Draw(pl).rounded_rectangle([150, 1060 + BAJA, 930, 1206 + BAJA], radius=30, fill=(8, 14, 26, 160))
     c3.alpha_composite(pl.filter(ImageFilter.GaussianBlur(12)))
-    renglon(c3, 1078, [("Antes $65.000 · −25 %", "inter_sb", 44, BLANCO)], sombra=0.7)
-    renglon(c3, 1138, [("Envío gratis · Placa incluida", "inter_m", 42, CEL)], sombra=0.7)
+    renglon(c3, 1078 + BAJA, [("Antes $65.000 · −25 %", "inter_sb", 44, BLANCO)], sombra=0.7)
+    renglon(c3, 1138 + BAJA, [("Envío gratis · Placa incluida", "inter_m", 42, CEL)], sombra=0.7)
+    c3.save(os.path.join(OUT, "guia", f"H3_capa_placa_{V}.png"))
     historia(f"ROCCE_IG_29_HISTORIA_3_REVELACION_{V}", fr, [(0, REVELA, c1, 0), (REVELA, None, c2, 5), (REVELA + 8, None, c3, 8)],
-             [((290, 1250, 790, 1350), "LINK: rocce.shop")])
+             [((290, 1250 + BAJA, 790, 1350 + BAJA), "LINK: rocce.shop")])
 
 json.dump(dict(control=control, guia=GUIA), open(os.path.join(OUT, "guia", "control.json"), "w"), indent=1, ensure_ascii=False)
 print(json.dumps(dict(control=control)))

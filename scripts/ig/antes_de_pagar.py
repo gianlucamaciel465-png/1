@@ -12,6 +12,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageCms, ImageOps
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "fomo"))
 from comun import Lector, Codificador, fuente, suave, fill_cover, grano, RAIZ
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "jornada"))
+from marca_comun import lila_a_neutro
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
@@ -22,6 +24,7 @@ NOCHE = (16, 28, 48)
 CEL = (170, 208, 240)
 M = 84
 V = os.environ.get("V", "v01")
+SOLO = os.environ.get("SOLO", "")                                # v03: rehacer una sola lámina (p. ej. SOLO=05)
 OR = os.path.join(RAIZ, "ORIGINALES")
 M26 = "/mnt/project-files/material_gianluca/2026-11-26"
 TM = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,"
@@ -177,88 +180,111 @@ def ventana_vertical(fr, x0, y0, cw, ch):
 
 
 # ---------- L01 · portada en video: 7859 0,0–3,0 (horizontal; la ventana sigue a la persona de derecha al centro) ----------
-fr = leer(os.path.join(OR, "IMG_7859.mov"), 0.0, 90, 2880, 1620)
-CW = int(round(1620 * PW / VENTANA)) // 2 * 2                    # 1576 px a 0,75 de la fuente (2102 px de la 4K)
-cuadros, xs = [], []
-for k, f in enumerate(fr):
-    u = suave(k / 89)
-    cx = (2304 + (1910 - 2304) * u) * 0.75                       # centro de la remera medido a 0,0 y 3,0 s (fuente 4K)
-    x0 = int(round(min(2880 - CW, max(0, cx - CW / 2))))
-    xs.append(x0)
-    cuadros.append(np.asarray(Image.fromarray(np.ascontiguousarray(f[:, x0:x0 + CW])).resize((PW, VENTANA), Image.LANCZOS)))
-cuadros = [neutro_blancos(a) for a in cuadros]
-lg = ficha_logo(96)
-ex = capa(); ex.alpha_composite(lg, (PW - 96 - 48 - 40, 48 - 40))
-n1 = lamina_video("01", cuadros, papel("Antes de pagar una remera, mirá cuatro cosas.", "La quinta no entra en una foto.", True), ex)
-control[nom("01", "mp4")] = dict(cuadros=n1, fuente="IMG_7859.mov", desde=0.0, hasta=3.0, ventana_x0_a_075=[xs[0], xs[-1]])
+if not SOLO or SOLO == "01":
+    fr = leer(os.path.join(OR, "IMG_7859.mov"), 0.0, 90, 2880, 1620)
+    CW = int(round(1620 * PW / VENTANA)) // 2 * 2                    # 1576 px a 0,75 de la fuente (2102 px de la 4K)
+    cuadros, xs = [], []
+    for k, f in enumerate(fr):
+        u = suave(k / 89)
+        cx = (2304 + (1910 - 2304) * u) * 0.75                       # centro de la remera medido a 0,0 y 3,0 s (fuente 4K)
+        x0 = int(round(min(2880 - CW, max(0, cx - CW / 2))))
+        xs.append(x0)
+        cuadros.append(np.asarray(Image.fromarray(np.ascontiguousarray(f[:, x0:x0 + CW])).resize((PW, VENTANA), Image.LANCZOS)))
+    cuadros = [neutro_blancos(a) for a in cuadros]
+    lg = ficha_logo(96)
+    ex = capa(); ex.alpha_composite(lg, (PW - 96 - 48 - 40, 48 - 40))
+    n1 = lamina_video("01", cuadros, papel("Antes de pagar una remera, mirá cuatro cosas.", "La quinta no entra en una foto.", True), ex)
+    control[nom("01", "mp4")] = dict(cuadros=n1, fuente="IMG_7859.mov", desde=0.0, hasta=3.0, ventana_x0_a_075=[xs[0], xs[-1]])
 
 # ---------- L02 · foto: la blanca puesta de espaldas en el balcón ----------
-im = srgb(os.path.join(RAIZ, "PRODUCTO", "blanca_puesta_espalda_balcon_playa.jpg"))   # 1932×2576
-ch_ = int(round(im.width * PH / PW))                            # 2415: se recorta abajo (base de la baranda); el ruedo queda
-a = np.asarray(im.crop((0, 0, im.width, ch_)).resize((PW, PH), Image.LANCZOS))
-a = grado(neutro_blancos(a))
-c = capa()
-escribir(c, M, 70, "01 · Cómo cae.", "serif", 92, NOCHE)
-s2 = "Hombros y espalda con presencia, cintura limpia."
-escribir(c, M, 186, s2, "inter_m", ajustar(s2, "inter_m", 40, PW - 2 * M), NOCHE)
-guardar_png(grano(compo(a, c), 2.0, 2), nom("02", "png"))
-control[nom("02", "png")] = dict(fuente="PRODUCTO/blanca_puesta_espalda_balcon_playa.jpg", recorte=[0, 0, im.width, ch_])
+if not SOLO or SOLO == "02":
+    im = srgb(os.path.join(RAIZ, "PRODUCTO", "blanca_puesta_espalda_balcon_playa.jpg"))   # 1932×2576
+    ch_ = int(round(im.width * PH / PW))                            # 2415: se recorta abajo (base de la baranda); el ruedo queda
+    a = np.asarray(im.crop((0, 0, im.width, ch_)).resize((PW, PH), Image.LANCZOS))
+    a = grado(neutro_blancos(a))
+    c = capa()
+    escribir(c, M, 70, "01 · Cómo cae.", "serif", 92, NOCHE)
+    s2 = "Hombros y espalda con presencia, cintura limpia."
+    escribir(c, M, 186, s2, "inter_m", ajustar(s2, "inter_m", 40, PW - 2 * M), NOCHE)
+    guardar_png(grano(compo(a, c), 2.0, 2), nom("02", "png"))
+    control[nom("02", "png")] = dict(fuente="PRODUCTO/blanca_puesta_espalda_balcon_playa.jpg", recorte=[0, 0, im.width, ch_])
 
 # ---------- L03 · video: la negra con el pantalón oscuro (7887 0,00–0,90, ida y vuelta) ----------
-# v02: 7793 2,00–2,60 no sirve: en la fuente la cursiva sale cortada a la derecha y el pantalón casi no entra.
-# 7884 tiene el pantalón entero pero la espalda toca el borde derecho. IMG_7887 (Gianluca sentado en las rocas, confirmado)
-# muestra remera con el estampado, pantalón y zapatillas enteros, con margen, de 0,0 a 0,9 s (después la zapatilla se corta).
-fr = leer(os.path.join(OR, "IMG_7887.mov"), 0.00, 27, 2160, 3840)
-X03, Y03, W03 = 800, 1420, 1360
-cuadros = ventana_vertical(fr, X03, Y03, W03, int(round(W03 * VENTANA / PW)))
-cuadros = [neutro_blancos(a) for a in cuadros]
-cuadros = cuadros + cuadros[-2:0:-1]                             # 1,73 s en loop sin salto
-n3 = lamina_video("03", cuadros, papel("02 · Con qué va.", "La negra, con un pantalón oscuro."))
-control[nom("03", "mp4")] = dict(cuadros=n3, fuente="IMG_7887.mov", desde=0.00, hasta=0.90, ida_y_vuelta=True,
-                                 recorte=[X03, Y03, W03, int(round(W03 * VENTANA / PW))])
+if not SOLO or SOLO == "03":
+    # v02: 7793 2,00–2,60 no sirve: en la fuente la cursiva sale cortada a la derecha y el pantalón casi no entra.
+    # 7884 tiene el pantalón entero pero la espalda toca el borde derecho. IMG_7887 (Gianluca sentado en las rocas, confirmado)
+    # muestra remera con el estampado, pantalón y zapatillas enteros, con margen, de 0,0 a 0,9 s (después la zapatilla se corta).
+    fr = leer(os.path.join(OR, "IMG_7887.mov"), 0.00, 27, 2160, 3840)
+    X03, Y03, W03 = 800, 1420, 1360
+    cuadros = ventana_vertical(fr, X03, Y03, W03, int(round(W03 * VENTANA / PW)))
+    cuadros = [neutro_blancos(a) for a in cuadros]
+    cuadros = cuadros + cuadros[-2:0:-1]                             # 1,73 s en loop sin salto
+    n3 = lamina_video("03", cuadros, papel("02 · Con qué va.", "La negra, con un pantalón oscuro."))
+    control[nom("03", "mp4")] = dict(cuadros=n3, fuente="IMG_7887.mov", desde=0.00, hasta=0.90, ida_y_vuelta=True,
+                                     recorte=[X03, Y03, W03, int(round(W03 * VENTANA / PW))])
 
 # ---------- L04 · díptico en video: la espalda de la negra (7824 4,5–6,5) y de la blanca (4627 4,0–6,0) ----------
-MITAD = (VENTANA - 10) // 2                                      # 550
-fa = leer(os.path.join(OR, "IMG_7824.mov"), 3.9, 36, 2160, 3840)   # v02: 3,9–5,1, la cursiva entra entera (de 5,25 a 6,75 se corta)
-fb = leer(os.path.join(OR, "IMG_4627.mov"), 4.0, 36, 1080, 1920, vf=TM)
-Y4A, Y4B, X4B, W4B = 1300, 930, 0, 860                          # v02: ROCCÉ + cursiva enteros en las dos mitades
-cuadros = []
-for a_, b_ in zip(fa, fb):
-    arr = np.asarray(Image.fromarray(np.ascontiguousarray(a_[Y4A:Y4A + 1100, :])).resize((PW, MITAD), Image.LANCZOS))
-    hb = int(round(W4B * MITAD / PW))
-    abj = np.asarray(Image.fromarray(np.ascontiguousarray(b_[Y4B:Y4B + hb, X4B:X4B + W4B])).resize((PW, MITAD), Image.LANCZOS))
-    cuadros.append(np.vstack([neutro_oscuros(arr), np.full((10, PW, 3), HUMO, np.uint8), neutro_blancos(abj)]))
-cuadros = cuadros + cuadros[-2:0:-1]                             # 2,33 s en loop sin salto
-n4 = lamina_video("04", cuadros, papel("03 · La espalda: Founders Privée.", "Gris en la negra, celeste en la blanca."))
-control[nom("04", "mp4")] = dict(cuadros=n4, arriba=dict(fuente="IMG_7824.mov", desde=3.9, hasta=5.1, recorte_y=Y4A),
-                                 abajo=dict(fuente="IMG_4627.mov", desde=4.0, hasta=5.2, recorte=[X4B, Y4B, W4B],
-                                            ampliacion=round(PW / W4B, 3)))
+if not SOLO or SOLO == "04":
+    MITAD = (VENTANA - 10) // 2                                      # 550
+    fa = leer(os.path.join(OR, "IMG_7824.mov"), 3.9, 36, 2160, 3840)   # v02: 3,9–5,1, la cursiva entra entera (de 5,25 a 6,75 se corta)
+    fb = leer(os.path.join(OR, "IMG_4627.mov"), 4.0, 36, 1080, 1920, vf=TM)
+    Y4A, Y4B, X4B, W4B = 1300, 930, 0, 860                          # v02: ROCCÉ + cursiva enteros en las dos mitades
+    cuadros = []
+    for a_, b_ in zip(fa, fb):
+        arr = np.asarray(Image.fromarray(np.ascontiguousarray(a_[Y4A:Y4A + 1100, :])).resize((PW, MITAD), Image.LANCZOS))
+        hb = int(round(W4B * MITAD / PW))
+        abj = np.asarray(Image.fromarray(np.ascontiguousarray(b_[Y4B:Y4B + hb, X4B:X4B + W4B])).resize((PW, MITAD), Image.LANCZOS))
+        cuadros.append(np.vstack([neutro_oscuros(arr), np.full((10, PW, 3), HUMO, np.uint8), neutro_blancos(abj)]))
+    cuadros = cuadros + cuadros[-2:0:-1]                             # 2,33 s en loop sin salto
+    n4 = lamina_video("04", cuadros, papel("03 · La espalda: Founders Privée.", "Gris en la negra, celeste en la blanca."))
+    control[nom("04", "mp4")] = dict(cuadros=n4, arriba=dict(fuente="IMG_7824.mov", desde=3.9, hasta=5.1, recorte_y=Y4A),
+                                     abajo=dict(fuente="IMG_4627.mov", desde=4.0, hasta=5.2, recorte=[X4B, Y4B, W4B],
+                                                ampliacion=round(PW / W4B, 3)))
 
 # ---------- L05 · video: la placa (5361 1,45–2,90) · L05b alternativa: las dos frente al mar (7896 0,0–3,0) ----------
-fr = leer(os.path.join(M26, "IMG_5361.mov"), 1.45, 44, 1080, 1920, vf=TM)
-cuadros = [neutro_blancos(a) for a in ventana_vertical(fr, 0, 1920 - VENTANA, 1080, VENTANA)]
-_u = Image.fromarray(cuadros[-1])
-cuadros += [np.asarray(fill_cover(_u, PW, VENTANA, cy=0.5, zoom=1.0 + 0.03 * suave((k + 1) / 46))) for k in range(46)]   # 3,0 s
-n5 = lamina_video("05", cuadros, papel("04 · Qué viene con ella.", "Una placa de metal: ROCCÉ · Founders Privée · 2026."))
-control[nom("05", "mp4")] = dict(cuadros=n5, fuente="IMG_5361.mov", desde=1.45, hasta=2.90, recorte_y=1920 - VENTANA)
-fr = leer(os.path.join(OR, "IMG_7896.mov"), 0.0, 90, 2160, 3840)
-cuadros = [neutro_blancos(a) for a in ventana_vertical(fr, 0, 3840 - 2220, 2160, 2220)]
-n5b = lamina_video("05b_ALTERNATIVA", cuadros, papel("04 · Dónde la llevás.", "Las dos, frente al mar."))
-control[nom("05b_ALTERNATIVA", "mp4")] = dict(cuadros=n5b, fuente="IMG_7896.mov", desde=0.0, hasta=3.0, recorte_y=3840 - 2220)
+if not SOLO or SOLO == "05":
+    fr = leer(os.path.join(M26, "IMG_5361.mov"), 1.45, 44, 1080, 1920, vf=TM)
+    cuadros = [neutro_blancos(a) for a in ventana_vertical(fr, 0, 1920 - VENTANA, 1080, VENTANA)]
+    if V >= "v03":   # las sombras de la tela de fondo salían lila (Roma doc 17, cambio 2): a gris, sin tocar la cursiva celeste
+        import cv2
+        def sin_placa(a):
+            """solo la tela: la placa de metal (fondo celeste, letras espejadas con reflejos) se deja como está."""
+            x = a.astype(np.float32); r, g, b = x[..., 0], x[..., 1], x[..., 2]
+            cel = ((b - r > 25) & (g - r > 15) & (0.2126 * r + 0.7152 * g + 0.0722 * b > 120)).astype(np.uint8)
+            n, lab, st, _ = cv2.connectedComponentsWithStats(cel, 8)
+            m = np.zeros(cel.shape, np.uint8)
+            if n > 1:
+                k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+                cnts, _ = cv2.findContours((lab == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                cv2.fillPoly(m, [cv2.convexHull(max(cnts, key=cv2.contourArea))], 1)
+            m = cv2.GaussianBlur(cv2.dilate(m, np.ones((31, 31), np.uint8)).astype(np.float32), (0, 0), 4.0)[..., None]
+            return np.clip(a * m + lila_a_neutro(a) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
+        cuadros = [sin_placa(a) for a in cuadros]
+    _u = Image.fromarray(cuadros[-1])
+    cuadros += [np.asarray(fill_cover(_u, PW, VENTANA, cy=0.5, zoom=1.0 + 0.03 * suave((k + 1) / 46))) for k in range(46)]   # 3,0 s
+    n5 = lamina_video("05", cuadros, papel("04 · Qué viene con ella.", "Una placa de metal: ROCCÉ · Founders Privée · 2026."))
+    control[nom("05", "mp4")] = dict(cuadros=n5, fuente="IMG_5361.mov", desde=1.45, hasta=2.90, recorte_y=1920 - VENTANA)
+# ---------- L05b · alternativa (7896) ----------
+if not SOLO or SOLO == "05b":
+    fr = leer(os.path.join(OR, "IMG_7896.mov"), 0.0, 90, 2160, 3840)
+    cuadros = [neutro_blancos(a) for a in ventana_vertical(fr, 0, 3840 - 2220, 2160, 2220)]
+    n5b = lamina_video("05b_ALTERNATIVA", cuadros, papel("04 · Dónde la llevás.", "Las dos, frente al mar."))
+    control[nom("05b_ALTERNATIVA", "mp4")] = dict(cuadros=n5b, fuente="IMG_7896.mov", desde=0.0, hasta=3.0, recorte_y=3840 - 2220)
 
 # ---------- L06 · cierre: las dos en la arena (PRODUCTO/blanca_negra_espalda_playa_2.jpg) + ficha del logo ----------
-im = srgb(os.path.join(RAIZ, "PRODUCTO", "blanca_negra_espalda_playa_2.jpg"))
-ch_ = int(round(im.width * PH / PW)); y0 = (im.height - ch_) // 2
-a = grado(neutro_blancos(np.asarray(im.crop((0, y0, im.width, y0 + ch_)).resize((PW, PH), Image.LANCZOS))))
-a = degrade(degrade(a, 0, 380, 0.45), PH - 380, PH, 0.5, arriba=False)
-c = capa()
-escribir(c, PW / 2, 64, "05 · Cómo te queda a vos.", "serif", 80, BLANCO, al="c", sombra=0.55, radio=18)
-escribir(c, PW / 2, 162, "Esa prueba es tuya.", "serif_i", 80, BLANCO, al="c", sombra=0.55, radio=18)
-lg = ficha_logo(120)
-c.alpha_composite(lg, ((PW - 120) // 2 - 40, PH - 300 - 40))
-escribir(c, PW / 2, PH - 146, "rocce.shop", "serif_i", 54, BLANCO, al="c", sombra=0.5)
-guardar_png(grano(compo(a, c), 2.0, 6), nom("06", "png"))
-control[nom("06", "png")] = dict(fuente="PRODUCTO/blanca_negra_espalda_playa_2.jpg", recorte=[0, y0, im.width, ch_])
+if not SOLO or SOLO == "06":
+    im = srgb(os.path.join(RAIZ, "PRODUCTO", "blanca_negra_espalda_playa_2.jpg"))
+    ch_ = int(round(im.width * PH / PW)); y0 = (im.height - ch_) // 2
+    a = grado(neutro_blancos(np.asarray(im.crop((0, y0, im.width, y0 + ch_)).resize((PW, PH), Image.LANCZOS))))
+    a = degrade(degrade(a, 0, 380, 0.45), PH - 380, PH, 0.5, arriba=False)
+    c = capa()
+    escribir(c, PW / 2, 64, "05 · Cómo te queda a vos.", "serif", 80, BLANCO, al="c", sombra=0.55, radio=18)
+    escribir(c, PW / 2, 162, "Esa prueba es tuya.", "serif_i", 80, BLANCO, al="c", sombra=0.55, radio=18)
+    lg = ficha_logo(120)
+    c.alpha_composite(lg, ((PW - 120) // 2 - 40, PH - 300 - 40))
+    escribir(c, PW / 2, PH - 146, "rocce.shop", "serif_i", 54, BLANCO, al="c", sombra=0.5)
+    guardar_png(grano(compo(a, c), 2.0, 6), nom("06", "png"))
+    control[nom("06", "png")] = dict(fuente="PRODUCTO/blanca_negra_espalda_playa_2.jpg", recorte=[0, y0, im.width, ch_])
 
-json.dump(control, open(os.path.join(OUT, "control_carrusel.json"), "w"), indent=1, ensure_ascii=False)
+json.dump(control, open(os.path.join(OUT, f"control_carrusel{'_' + SOLO if SOLO else ''}.json"), "w"), indent=1, ensure_ascii=False)
 print(json.dumps(control, indent=1, ensure_ascii=False))

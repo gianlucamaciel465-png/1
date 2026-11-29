@@ -71,3 +71,23 @@ def clip_src(nombre, src, t0, post=None, vf=""):
     return f
 
 
+
+
+def lila_a_neutro(a, y0=0, fuerza=1.0):
+    """sombras lila de la remera blanca (luz de cielo: B alto y G bajo) → gris con su misma luminancia.
+    Separa por tono: la sombra lila tiene G ≤ R; la cursiva celeste del estampado tiene G > R (+10 o más), así que no se
+    toca. Afuera: lo cálido (madera, piel), lo saturado (letras azul marino, madera) y todo lo que está arriba de y0.
+    Hecho para H3 del 29/11 (IMG_5326, Roma doc 17: G−(R+B)/2 ≥ −3 en las sombras de la tela)."""
+    x = a.astype(np.float32)
+    r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    mx = x.max(2); mn = x.min(2); ch = (mx - mn) / np.maximum(mx, 1)
+    frio = np.maximum(b - r, (r + b) / 2 - g)
+    w = np.clip((frio - 1) / 4, 0, 1)                     # solo lo frío o lila
+    w *= np.clip((10 - (g - r)) / 6, 0, 1)                # la cursiva celeste (G > R) queda
+    w *= np.clip((0.35 - ch) / 0.08, 0, 1)                # nada saturado
+    w *= np.clip((lum - 60) / 20, 0, 1)                   # los negros quedan
+    w[:y0] = 0
+    w = cv2.GaussianBlur(w, (0, 0), 1.5) * fuerza
+    y = x + (lum[..., None] - x) * w[..., None]
+    return np.clip(y + 0.5, 0, 255).astype(np.uint8)
