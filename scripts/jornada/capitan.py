@@ -7,6 +7,7 @@
 # Clips (© Copa Davis, cuenta oficial de TikTok; marcas oficiales intactas):
 #   FE …687190 «David Ferrer checked in on Lorenzo Musetti after his fall» (leyenda 0–3: no se usa ese tramo)
 #   MU …362710 (leyenda 0–3) · AL …934018 (720p, leyenda 0–5).
+# v02 (doc 10 de Roma): giro en FE 27,7 y AL desde 9,68. Textos y tiempos de salida, iguales.
 # Carteles: «betsson» en los LED de FE 22,2–32,5 (izquierda del cuadro; scripts/jornada/marca_apuestas.py). Corte de FE 21,90
 # a 23,00 y piso + giro en la ventana x 301–1079, y 330–1716 de la fuente (≈1,39×), que lo deja afuera.
 # Audio: el del clip FE (golpes reales y tribuna; espectrograma sin música) en las filas 1–4 y MU en la 5, más diseño
@@ -26,15 +27,18 @@ salida = sys.argv[1]
 GOLPES = [4.62, 7.24, 10.27, 12.68, 15.10]
 DG = 0.77
 ZOOM, CX, CY = 1.385, 0.6389, 0.5328          # ventana x 301–1079, y 330–1716 (cartel en x < 290 en todo el tramo)
-GIRO_FE = float(os.environ.get("GIRO_FE", 27.0))   # 27,7 = opción de Fede (cae «EL CAPITÁN DE ESPAÑA.» sobre la camiseta)
+GIRO_FE = float(os.environ.get("GIRO_FE", 27.7))   # v02 (Roma, doc 10): en FE 28,0 (salida 10,70) el de rojo ya tiene cabeza
+                                                    # y torso adentro de la ventana; la ventana termina en FE 30,3 y el cartel
+                                                    # entra en ≈30,8
+AL0 = 9.68                                          # v02: primer cuadro después del corte de AL (9,667); antes, Alcaraz detrás del camarógrafo
 
 T0 = {"g1": 0.0}
 for i in range(1, 5): T0[f"g{i + 1}"] = round(i * DG, 3)
 T0["r2"] = round(5 * DG, 3)                   # 6.° golpe: FE 18,35 sin corte hasta 21,90 (caída)
 T0["r3"] = 7.40                               # piso FE 23,0–26,0 (ventana)
-T0["r4"] = 10.40                              # giro FE 27,0–29,6 (ventana)
+T0["r4"] = 10.40                              # giro FE 27,7–30,3 (ventana)
 T0["r5"] = 13.00                              # MU 4,6–6,2
-T0["r6"] = 14.60                              # AL 9,0–11,8
+T0["r6"] = 14.60                              # AL 9,68–12,48 (Alcaraz con el banco, sin tapar)
 T0["r7"] = 17.40                              # placa
 DUR = 18.60
 N = cs(DUR)
@@ -50,7 +54,7 @@ SEG += [
     seg(T0["r3"], T0["r4"], clip("r3", FE, 23.0, zoom=ZOOM, cx=CX, cy=CY), "r3"),
     seg(T0["r4"], T0["r5"], clip("r4", FE, GIRO_FE, zoom=ZOOM, cx=CX, cy=CY), "r4"),
     seg(T0["r5"], T0["r6"], clip("r5", MU, 4.6), "r5"),
-    seg(T0["r6"], T0["r7"], clip("r6", AL, 9.0), "r6"),
+    seg(T0["r6"], T0["r7"], clip("r6", AL, AL0), "r6"),
     seg(T0["r7"], N, negro),
 ]
 
@@ -138,7 +142,7 @@ def sonido(x, dur):
     # giro: casi silencio 0,3 s y golpe grave suave
     i0, i1 = int(T0["r4"] * SR), int(G_NO * SR); x[i0:i1] *= 0.10
     golpe(x, G_NO, 0.30, f0=38, caida=0.6); brillo(x, G_NO + 0.02, 0.05)
-    dron(x, T0["r4"], T0["r5"], f=41, g=0.05)
+    dron(x, G_NO, T0["r5"], f=41, g=0.05)                  # v02: el dron arranca con el nombre, no tapa el silencio
     golpe(x, G_CAP, 0.18, f0=44, caida=0.3)
     # resultado y reenganche
     golpe(x, T0["r5"], 0.30, f0=46, caida=0.35)

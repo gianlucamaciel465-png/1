@@ -7,6 +7,10 @@
 import os, sys, io, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageCms
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from relleno import relleno, control
+import json
+CONTROL = []
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
@@ -14,7 +18,7 @@ PW, PH = 1000, 1500
 ANTON = os.path.join(RAIZ, "scripts/fuentes/Anton-Regular.ttf")
 CEL = (170, 208, 240)
 MX = os.path.join(RAIZ, "TRABAJO/pines/mixkit")
-V = "v02"   # v02 (Roma): P20 y P21 con ≥40 px entre el logo y el pelo; P20 con la pelota girando (marca ilegible)
+V = os.environ.get("V", "v02")   # v02 (Roma): P20 y P21 con ≥40 px entre el logo y el pelo; P20 con la pelota girando (marca ilegible)
 ANCHO = {19: 0.74, 20: 0.74, 21: 0.72}
 FIRMA = {19: "— OSVALDO ZUBELDÍA"}
 INTER = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
@@ -112,15 +116,13 @@ def frase(img, lineas, ancho=0.82):
     for sm in (sombra, som2):
         sh = Image.new("RGBA", (PW, PH), (0, 0, 0, 0)); sh.putalpha(sm); base = Image.alpha_composite(base, sh)
     # relleno: degradé vertical por renglón (blanco → gris muy claro); el último en celeste
-    rel = np.zeros((PH, PW, 3), np.float32)
-    for i, l in enumerate(lineas):
-        ya, yb = y0 + i * lh, y0 + i * lh + lh
-        t = np.linspace(0, 1, yb - ya)[:, None]
-        c0, c1 = (np.array(CEL, np.float32), np.array(CEL, np.float32) * 0.9) if i == len(lineas) - 1 else \
-                 (np.array([255, 255, 255], np.float32), np.array([222, 226, 230], np.float32))
-        rel[ya:yb] = (c0 * (1 - t) + c1 * t)[:, None, :]
+    # (29/11, doc 10 de Roma) cada renglón sobre su propia máscara: ver relleno.py
+    cols = [(CEL, tuple(np.array(CEL) * 0.9)) if i == len(lineas) - 1 else ((255, 255, 255), (222, 226, 230))
+            for i in range(len(lineas))]
+    rel, masks = relleno((PW, PH), f, lineas, [(PW - f.getlength(l)) / 2 for l in lineas], y0, lh, cols)
     txt = Image.fromarray(rel.astype(np.uint8)).convert("RGBA"); txt.putalpha(capa)
     base = Image.alpha_composite(base, txt)
+    CONTROL.append(dict(lineas=lineas, renglones=control(base.convert("RGB"), masks, capa, {len(lineas) - 1})))
     bbox = capa.getbbox()
     return base, bbox
 
@@ -156,3 +158,5 @@ for n, slug, vid, frac, cx, lineas, g in PINES:
     p = os.path.join(OUT, f"ROCCE_LIFE_PIN_{n}_{slug}_{V}.png")
     base.convert("RGB").save(p, optimize=True, icc_profile=srgb)
     print(p, bb, 'logo_y', yl)
+json.dump(CONTROL, open(os.path.join(OUT, f"control_relleno_{V}.json"), "w"), indent=1, ensure_ascii=False)
+print("control relleno:", [(c["lineas"][-1], [(r["negros"], r["color_ajeno"]) for r in c["renglones"]]) for c in CONTROL])

@@ -295,8 +295,10 @@ class Codificador:
         self.p.stdin.close(); self.p.wait()
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", self.tmp]
         if audio:
+            # -t con la duración exacta del video (antes -shortest: con audio y video de la misma duración a veces perdía
+            # los 2 últimos cuadros, p. ej. «Telgopor» J30 salía con 550 de 552)
             cmd += ["-i", audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
-                    "-shortest"]
+                    "-t", f"{self.n / FPS:.6f}"]
         cmd += ["-c:v", "copy", "-movflags", "+faststart", "-map_metadata", "-1", self.salida]
         subprocess.run(cmd, check=True)
         os.remove(self.tmp)
