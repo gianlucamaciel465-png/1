@@ -149,6 +149,53 @@ def estirar(fr, total, cy=0.5, zoom=0.035):
     return fr + [np.asarray(fill_cover(ult, SW, SH, cy=cy, zoom=1.0 + zoom * suave((k + 1) / n))) for k in range(n)]
 
 
+def azul_fuera_del_estampado(a, y0=420):
+    """v03 de H3 (Roma doc 21): el azul saturado del cuello y del hombro derecho (G−R ≈ 5–10, croma ≈ 0,25) quedaba afuera
+    de lila_a_neutro, que protege el celeste por tono. Acá se protege el estampado por zona, cuadro por cuadro:
+    las letras azul marino de ROCCÉ (oscuras y saturadas) y los trazos largos de la cursiva celeste dentro de la franja
+    que va de ROCCÉ hasta 2,2 alturas de letra más abajo, ensanchados 6 px. Todo lo demás que sea frío, dentro de la
+    remera (envolvente convexa de la zona clara), pasa a gris con su misma luminancia. Lo cálido y lo que está fuera de la
+    remera (madera) no se toca. y0 queda solo por compatibilidad: el límite lo pone la remera."""
+    import cv2
+    x = a.astype(np.float32); r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    ch = (x.max(2) - x.min(2)) / np.maximum(x.max(2), 1)
+    # la remera: componente clara más grande, con su envolvente convexa. Afuera (madera, también la sombreada y azulada) no se toca.
+    cl = ((lum > 120) & (ch < 0.35)).astype(np.uint8)
+    n0, lab0, st0, _ = cv2.connectedComponentsWithStats(cl, 8)
+    camisa = np.zeros(cl.shape, np.uint8)
+    if n0 > 1:
+        k0 = 1 + int(np.argmax(st0[1:, cv2.CC_STAT_AREA]))
+        cnts, _ = cv2.findContours((lab0 == k0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.fillPoly(camisa, [cv2.convexHull(max(cnts, key=cv2.contourArea))], 1)
+    nav = (lum < 110) & (ch > 0.25) & (b > r) & (cv2.erode(camisa, np.ones((25, 25), np.uint8)) > 0)
+    prot = np.zeros(nav.shape, np.uint8)
+    if nav.sum() > 500:
+        fil = np.convolve(nav.sum(1).astype(np.float32), np.ones(9) / 9, "same"); pk = int(fil.argmax()); th = 0.2 * fil[pk]
+        ya = pk
+        while ya > 0 and fil[ya - 1] > th: ya -= 1
+        yb = pk
+        while yb < nav.shape[0] - 1 and fil[yb + 1] > th: yb += 1
+        col = nav[ya:yb + 1].sum(0); xs = np.nonzero(col > 0.15 * col.max())[0]; xa, xb = int(xs.min()), int(xs.max())
+        h, wd = yb - ya, xb - xa
+        caja = np.zeros(nav.shape, bool)
+        caja[max(ya - int(0.15 * h), 0):yb + int(2.2 * h), max(xa - int(0.3 * wd), 0):xb + int(0.3 * wd)] = True
+        bajo = np.zeros(nav.shape, bool); bajo[yb - int(0.1 * h):, :] = True     # la cursiva va debajo de ROCCÉ: el cuello, arriba, no se protege
+        cur = ((g - r > 15) & (b - r > 30) & (lum > 90) & caja & bajo).astype(np.uint8)   # semillas: el celeste del estampado (G−R ≥ 15); la sombra del hombro queda en 3–14
+        cur = cv2.morphologyEx(cur, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(cur, 8)
+        grandes = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= 150])
+        prot = ((nav & caja) | grandes).astype(np.uint8)
+    prot = cv2.GaussianBlur(cv2.dilate(prot, np.ones((13, 13), np.uint8)).astype(np.float32), (0, 0), 2.0)
+    frio = np.maximum(b - r, (r + b) / 2 - g)
+    w = np.clip((frio - 1) / 4, 0, 1) * np.clip((b - r + 3) / 4, 0, 1) * np.clip((lum - 60) / 20, 0, 1) * np.clip((0.62 - ch) / 0.10, 0, 1)
+    w *= 1 - np.clip(prot, 0, 1)
+    w *= cv2.GaussianBlur(cv2.dilate(camisa, np.ones((15, 15), np.uint8)).astype(np.float32), (0, 0), 3.0)
+    w = cv2.GaussianBlur(w, (0, 0), 1.5)
+    y = x + (lum[..., None] - x) * w[..., None]
+    return np.clip(y + 0.5, 0, 255).astype(np.uint8)
+
+
 # ---------------- H1 · encuesta: viene la ola (IMG_4631 1,2–6,2 s; rompe ≈ 3 s; desde 6,2 s la cámara cae a las rocas) ----------------
 if "1" in SOLO:
     fr = [degrade(grado(nb_marca(a)), 0, 960, 0.50) for a in frames_hlg(os.path.join(OR, "IMG_4631.mov"), 1.2, 150)]
@@ -179,7 +226,12 @@ if "3" in SOLO:
     # v02: acercamiento centrado (cy 0,5). Con cy 0,45 el recorte quedaba pegado arriba y la cursiva bajaba 31 px hacia la placa.
     f = estirar(f, 150, cy=0.5 if V >= "v02" else 0.45, zoom=0.03)
     # v02: sombras lila de la tela a gris (Roma doc 17), solo debajo de la madera de arriba (y ≥ 420)
-    fr = [degrade(grado(lila_a_neutro(nb_marca(a), 420) if V >= "v02" else nb_marca(a)), 0, 520, 0.55) for a in f]
+    def color_h3(a):
+        a = nb_marca(a)
+        if V >= "v02": a = lila_a_neutro(a, 420)
+        if V >= "v03": a = azul_fuera_del_estampado(a, 420)
+        return a
+    fr = [degrade(grado(color_h3(a)), 0, 520, 0.55) for a in f]
     REVELA = 54                                                       # 1,8 s
     c1 = capa()
     renglon(c1, 232, [("HASTA EL LUNES 30/11,", "inter_sb", 36, CEL)], track=5, sombra=0.7)

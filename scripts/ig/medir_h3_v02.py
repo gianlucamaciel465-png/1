@@ -2,9 +2,11 @@
 import subprocess, numpy as np, json
 from PIL import Image
 D="/home/user/1/TRABAJO/jornada4/ig29/hist/"
-F2=D+"historias/ROCCE_IG_29_HISTORIA_3_REVELACION_v02.mp4"; F1=D+"historias/ROCCE_IG_29_HISTORIA_3_REVELACION_v01.mp4"
+import os
+VA, VB = os.environ.get("VA", "v01"), os.environ.get("VB", "v02")
+F2=D+f"historias/ROCCE_IG_29_HISTORIA_3_REVELACION_{VB}.mp4"; F1=D+f"historias/ROCCE_IG_29_HISTORIA_3_REVELACION_{VA}.mp4"
 W,H=1080,1920; S="/home/user/1/TRABAJO/jornada4/ig29/hist/guia/"
-alpha=np.asarray(Image.open(D+"guia/H3_capa_placa_v02.png"))[...,3]
+alpha=np.asarray(Image.open(D+f"guia/H3_capa_placa_{VB}.png"))[...,3]
 rows=np.nonzero((alpha>8).any(1))[0]; placa_top=int(rows.min())
 def dec(p):
     pr=subprocess.Popen(["ffmpeg","-v","error","-i",p,"-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE)
@@ -30,8 +32,8 @@ res["resumen"]=dict(placa_sombra_desde=placa_top, cursiva_fondo_max=max(cf), air
   sombras_v02_G=[min(ll[k]["v02"][0] for k in ll), max(ll[k]["v02"][0] for k in ll)],
   sombras_v01_BR=[min(ll[k]["v01"][1] for k in ll), max(ll[k]["v01"][1] for k in ll)],
   sombras_v02_BR=[min(ll[k]["v02"][1] for k in ll), max(ll[k]["v02"][1] for k in ll)])
-json.dump(res, open(D+"guia/H3_v02_medicion.json","w"), indent=1)
+json.dump(res, open(D+f"guia/H3_{VB}_medicion.json","w"), indent=1)
 print(json.dumps(res["resumen"]))
 for k,(a,c) in keep.items():
-    Image.fromarray(c).save(D+f"guia/h3v02_c{k}_1080.jpg",quality=88)
-    Image.fromarray(np.hstack([a,c])).resize((1080,960)).save(S+f"h3_v01_v02_c{k}.jpg",quality=86)
+    Image.fromarray(c).save(D+f"guia/h3{VB}_c{k}_1080.jpg",quality=88)
+    Image.fromarray(np.hstack([a,c])).resize((1080,960)).save(S+f"h3_{VA}_{VB}_c{k}.jpg",quality=86)

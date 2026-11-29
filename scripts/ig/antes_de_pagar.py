@@ -157,8 +157,13 @@ def lamina_video(n, cuadros, cap_papel, extra=None):
     # (empalman sin salto); la placa (L05) se completa antes con un acercamiento lento sobre su último cuadro.
     base = list(cuadros)
     while len(cuadros) < 90: cuadros = cuadros + base
-    cod = Codificador(os.path.join(OUT, nom(n, "mp4")), w=PW, h=PH)
     pap = compo(np.vstack([np.zeros((VENTANA, PW, 3), np.uint8), np.full((PH - VENTANA, PW, 3), HUMO, np.uint8)]), cap_papel)[VENTANA:]
+    if os.environ.get("RESERVA"):   # PNG de reserva: el cuadro 0 de la lámina, sin codificar (Roma doc 21, por si el ida y vuelta se lee rebobinado)
+        a = np.vstack([grado(cuadros[0]), pap])
+        if extra is not None: a = compo(a, extra)
+        guardar_png(grano(a, 2.2, 0), nom(n + "_RESERVA_CUADRO0", "png"))
+        return 1
+    cod = Codificador(os.path.join(OUT, nom(n, "mp4")), w=PW, h=PH)
     for k, f in enumerate(cuadros):
         a = np.vstack([grado(f), pap])
         if extra is not None: a = compo(a, extra)
