@@ -130,7 +130,25 @@ class Ventana:
 
 
 # ---------- render ----------
-def render(salida, N, segmentos, textos, sonido, voces, techo=0.8, extra_audio=None):
+def mezcla(sonido, voces, dur, wav, techo=0.8, extra_audio=None, duck_db=12.0, gan_voz=1.0, anticipo=0.0, corregir=False):
+    """arma el fondo (sonido + extra_audio sin ducking), lo baja con la voz y nivela; devuelve (sonoridad, voz/fondo dB por frase).
+    Se puede llamar sola para ajustar la mezcla sin volver a componer el video."""
+    x = lienzo(dur)
+    sonido(x, dur)
+    if extra_audio:
+        for t, a in extra_audio:
+            i = int(t * SR); m = min(len(a), len(x) - i)
+            x[i:i + m] += a[:m]
+    nivel, (vv, ff) = mezclar(x, voces, dur, wav, techo=techo, duck_db=duck_db, gan_voz=gan_voz, anticipo=anticipo, corregir=corregir)
+    rel = []
+    for tv, av in voces:
+        i0, i1 = int(tv * SR), int(tv * SR) + len(av)
+        rv = np.sqrt((vv[i0:i1] ** 2).mean()) + 1e-12; rf = np.sqrt((ff[i0:i1] ** 2).mean()) + 1e-12
+        rel.append(round(20 * np.log10(rv / rf), 1))
+    return nivel, rel
+
+
+def render(salida, N, segmentos, textos, sonido, voces, techo=0.8, extra_audio=None, duck_db=12.0, gan_voz=1.0, anticipo=0.0, corregir=False):
     # HASHES=archivo.json guarda el sha1 de cada cuadro compuesto antes de codificar (para comparar versiones sin el ruido del códec)
     HASHES = [] if os.environ.get("HASHES") else None
     """segmentos: lista de dict(c0, c1, fuente=callable(c, k) -> RGB) ; textos: lista de dict(c0, c1, capa, y, pop, sale, rotulo)
@@ -159,19 +177,8 @@ def render(salida, N, segmentos, textos, sonido, voces, techo=0.8, extra_audio=N
     if "cerrar" in segmentos[-1]: segmentos[-1]["cerrar"]()
     if HASHES is not None: json.dump(HASHES, open(os.environ["HASHES"], "w"))
     dur = N / FPS
-    x = lienzo(dur)
-    sonido(x, dur)
-    if extra_audio:
-        for t, a in extra_audio:
-            i = int(t * SR); m = min(len(a), len(x) - i)
-            x[i:i + m] += a[:m]
     wav = salida + ".wav"
-    nivel, (vv, ff) = mezclar(x, voces, dur, wav, techo=techo)
-    rel = []
-    for tv, av in voces:
-        i0, i1 = int(tv * SR), int(tv * SR) + len(av)
-        rv = np.sqrt((vv[i0:i1] ** 2).mean()) + 1e-12; rf = np.sqrt((ff[i0:i1] ** 2).mean()) + 1e-12
-        rel.append(round(20 * np.log10(rv / rf), 1))
+    nivel, rel = mezcla(sonido, voces, dur, wav, techo, extra_audio, duck_db, gan_voz, anticipo, corregir)
     cod.cerrar(audio=wav)
     os.replace(salida + ".tmp.mp4", salida); os.remove(wav)
     ctrl = dict(cuadros=cod.n, duracion=round(dur, 3), sonoridad=nivel, voz_fondo_db=rel,

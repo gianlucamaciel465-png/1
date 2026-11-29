@@ -234,7 +234,7 @@ def leer_wav(p):
     return np.frombuffer(raw, np.float64).copy()
 
 
-def mezclar(fondo, voces, dur, salida, lufs=-14.0, duck_db=12.0, gan_voz=1.0, techo=0.84):
+def mezclar(fondo, voces, dur, salida, lufs=-14.0, duck_db=12.0, gan_voz=1.0, techo=0.84, anticipo=0.0, corregir=False):
     """fondo: arreglo mono; voces: lista (t, arreglo). Baja el fondo con la voz y nivela a −14 LUFS, pico < −1 dBTP."""
     n = int(dur * SR)
     fondo = fondo[:n].copy()
@@ -246,6 +246,9 @@ def mezclar(fondo, voces, dur, salida, lufs=-14.0, duck_db=12.0, gan_voz=1.0, te
     w = int(0.02 * SR)
     env = np.convolve(env, np.ones(w) / w, "same")
     act = (env > 0.01).astype(np.float64)
+    if anticipo > 0:                     # el fondo empieza a bajar antes de que entre la voz (golpe pegado a la frase)
+        k = int(anticipo * SR); act = np.concatenate([act[k:], np.zeros(k)])
+        act = np.maximum(act, (env > 0.01).astype(np.float64))
     # ataque 15 ms, suelta 250 ms
     g = np.zeros(n); a_, r_ = np.exp(-1 / (0.015 * SR)), np.exp(-1 / (0.25 * SR)); s = 0.0
     for k in range(0, n, 48):
@@ -260,9 +263,14 @@ def mezclar(fondo, voces, dur, salida, lufs=-14.0, duck_db=12.0, gan_voz=1.0, te
                    input=est.tobytes(), check=True)
     m = medir(tmp)
     gan = lufs - m["I"]
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af",
-                    f"volume={gan:.2f}dB,alimiter=limit={techo}:level=false:attack=1:release=60", "-ar", str(SR),
-                    "-c:a", "pcm_s24le", salida], check=True)
+    for _ in range(3 if corregir else 1):   # corregir: el limitador come sonoridad en los golpes; se compensa y se vuelve a medir
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af",
+                        f"volume={gan:.2f}dB,alimiter=limit={techo}:level=false:attack=1:release=60", "-ar", str(SR),
+                        "-c:a", "pcm_s24le", salida], check=True)
+        if not corregir: break
+        d = lufs - medir(salida)["I"]
+        if abs(d) < 0.2: break
+        gan += d
     os.remove(tmp)
     return medir(salida), (v, fondo)
 

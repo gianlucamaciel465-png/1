@@ -17,7 +17,7 @@
 # Audio: el de LA y TE trae relato en inglés de punta a punta (qc/transcr_f1.txt) y el del podio tiene armónicos que pueden ser
 # música: van solo diseño sintetizado (con un motor sintetizado en las filas 1–2) y la radio real de Russell (RA 9,1–12,3).
 # Uso: python3 scripts/jornada/telgopor.py SALIDA.mp4
-import sys, os
+import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
 from historia import *
 
@@ -152,7 +152,13 @@ txt(G_V1, G_POLI, grande(["“VUELTA 1…”"], size=104), y=Y_G + 40, pop=1.08)
 txt(G_POLI, T0["r9"], grande(["“…TELGOPOR", "POR TODOS LADOS.”"], {0: "TELGOPOR"}, size=96), y=Y_G + 40, pop=1.10,
     sale=False)
 # 9 · resolución
-txt(T0["r9"], T0["r10"], grande(["ANTONELLI GANA.", "RUSSELL, 2°."], {1: "2°"}, size=96), y=1400, sale=False)   # abajo: arriba tapa las caras al empezar el plano
+# v02 (Roma, doc 14): el bloque baja de y≈1450–1620 a un borde inferior ≤ 1500; sigue debajo de las caras (≤ 720)
+C_POD = grande(["ANTONELLI GANA.", "RUSSELL, 2°."], {1: "2°"}, size=96)
+_al = np.asarray(C_POD)[..., 3] if C_POD.mode == "RGBA" else None
+_filas = np.where((_al > 200).any(1))[0] if _al is not None else np.array([C_POD.size[1] - 1])
+Y_POD = 1496 - int(_filas[-1])                 # última fila de letra opaca en y = 1496
+print("podio: capa", C_POD.size, "letras", int(_filas[0]), "-", int(_filas[-1]), "→ y", Y_POD, "visible", Y_POD + int(_filas[0]), "-", Y_POD + int(_filas[-1]))
+txt(T0["r9"], T0["r10"], C_POD, y=Y_POD, sale=False)   # abajo: arriba tapa las caras al empezar el plano
 # 10 · reenganche: la banda tapa los subtítulos de la otra voz
 txt(T0["r10"], T0["r11"], banda(390, 700, [("ÚLTIMA CARRERA · DOM 06/12", 36, CEL, None),
                                             ("¿SE DESQUITA", 100, BL, "¿SE DESQUITA"), ("EN ABU DABI?", 100, BL, None)],
@@ -187,8 +193,10 @@ def motor(x, t0, t1, curva, g=0.05):
     x[i0:i1] += s * e * g
 
 
-EXTRA = [(T0["r8"], env(audio_clip(RA, RA0, 3.20, gan=1.0, fade=0.02), [(0, 1.0), (3.0, 1.0), (3.2, 0.0)])),
-         (T0["r10"], audio_clip(RA, 21.0, 2.60, gan=0.30, fade=0.08))]
+# v02: la radio pasa a «voz» para que el diseño baje solo debajo de ella (v01: radio/fondo 5,2 dB en 9,0–12,2; Roma pide 10–15)
+RADIO = [(T0["r8"], env(audio_clip(RA, RA0, 3.20, gan=1.0, fade=0.02), [(0, 1.0), (3.0, 1.0), (3.2, 0.0)]))]
+EXTRA = [(T0["r10"], audio_clip(RA, 21.0, 2.60, gan=0.30, fade=0.08))]
+DUCK = float(os.environ.get("DUCK", 8)); ANTICIPO = float(os.environ.get("ANTICIPO", 0.03))
 
 
 def sonido(x, dur):
@@ -236,4 +244,8 @@ def sonido(x, dur):
 
 
 print("duración", DUR, T0)
-render(salida, N, SEG, T, sonido, [], techo=0.8, extra_audio=EXTRA)
+if os.environ.get("SOLO_AUDIO"):                   # ajustar la mezcla sin componer el video
+    from reel import mezcla
+    print(json.dumps(mezcla(sonido, RADIO, DUR, os.environ["SOLO_AUDIO"], 0.8, EXTRA, DUCK, 1.0, ANTICIPO, True)))
+    sys.exit(0)
+render(salida, N, SEG, T, sonido, RADIO, techo=0.8, extra_audio=EXTRA, duck_db=DUCK, anticipo=ANTICIPO, corregir=True)
