@@ -21,6 +21,8 @@
 #  - giro: las mitades se juntan en 7894 a 1,0 (10,27–10,67), quedan quietas 0,4 s y la toma sigue 1,03–2,43. En «dobles»
 #    corta a 4631 1,567 (las dos remeras, otro ángulo), que sigue en la fila 7 hasta 2,80 (P24 usa 3,75; el tramo 2,8–4,0 queda libre);
 #  - desde «¿Y PUESTAS?» la música (sintetizada, 100 BPM) y los cortes van en la grilla de 0,6 s.
+# v02 (Roma, doc 18; solo capa de texto): «¿QUIÉN GANA EL PUNTO?» queda hasta «VENTAJA NEGRA» (c0–c84) y «¿Y PUESTAS?»
+#   cruza el corte y sigue 18 cuadros en 7887, que lleva el arriba_oscuro de 4631 en ese tramo y lo suelta en 8 cuadros.
 # Uso: python3 scripts/jornada/iguales.py SALIDA.mp4        (SIN_MUSICA=1 → versión sin música; PREVIEW=hoja.jpg → hoja rápida)
 import sys, os, json, math, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
@@ -383,11 +385,23 @@ def osc_ramp(c0):
     return lambda a: a
 
 
+_f8a = lector_full("r8a", "7887", 1.5)
+K8A_TXT = 18                                          # v02 (Roma, doc 18): «¿Y PUESTAS?» cruza el corte y sigue 18 cuadros en 7887
+
+
+def fila8a(c, k):
+    """7887 con el mismo arriba_oscuro que 4631 mientras está «¿Y PUESTAS?» (arriba de Gianluca hay espuma);
+    después se apaga en 8 cuadros, para que la luz no salte en medio del plano."""
+    a = _f8a(c, k)
+    u = 1.0 if k < K8A_TXT else 1.0 - suave(min(1.0, (k - K8A_TXT + 1) / 8))
+    return arriba_oscuro(a, fuerza=0.58 * u) if u > 0 else a
+
+
 SEG = [
     dict(c0=0, c1=C0["giro"], fuente=cancha),
     dict(c0=C0["giro"], c1=C0["r6b"], fuente=giro),
     seg(C0["r6b"], C0["r8a"], lector_full("r6b", "4631", 1.567, post=(nb_prot, arriba_oscuro)), "r6b"),
-    seg(C0["r8a"], C0["r8b"], lector_full("r8a", "7887", 1.5), "r8a"),
+    seg(C0["r8a"], C0["r8b"], fila8a, "r8a"),
     seg(C0["r8b"], C0["cta"], fila8b, "r8b"),
     seg(C0["cta"], N, lector_full("cta", "4631", 4.0, post=(nb_prot, arriba_oscuro), congelar_desde=66), "cta"),
 ]
@@ -488,7 +502,7 @@ for cc in range(C0["giro"], C0["giro"] + 6):          # se apaga cuando la pelot
     txt(cc, cc + 1, marcador("40", "40", 1 - (cc - C0["giro"] + 1) / 6), y=Y_M, x=X_M, entra=0, sale=False)
 
 # apuesta: la pregunta sobre la red desde el cuadro 0
-txt(0, C0["r2"], pastilla([("¿QUIÉN GANA ", BLANCO), ("EL PUNTO?", CEL)], 50), y=Y_PAST, entra=0)
+txt(0, g_r2_gan, pastilla([("¿QUIÉN GANA ", BLANCO), ("EL PUNTO?", CEL)], 50), y=Y_PAST, entra=0)   # v02: hasta «VENTAJA NEGRA»
 # lo que canta el juez, después de cada golpe ganador
 txt(g_r2_gan, GOLPES[6]["c0"], pastilla([("VENTAJA ", BLANCO), ("NEGRA", CEL)]), y=Y_PAST, pop=1.12, entra=2)
 txt(g_r3_gan, GOLPES[11]["c0"], pastilla([("IGUALES", BLANCO)]), y=Y_PAST, pop=1.12, entra=2)
@@ -504,7 +518,7 @@ L2 = mixta([("ERA UN ", BLANCO), ("DOBLES.", CEL)], "disp_xb", 124)
 txt(c_v5, c_fin, L1, y=330, pop=1.06, entra=3)
 txt(c_era, c_fin, L2, y=440, pop=1.12, entra=3)
 # reenganche
-txt(C0["r7"], C0["r8a"], mixta([("¿Y PUESTAS?", BLANCO)], "disp_xb", 132), y=380, pop=1.14, entra=2)
+txt(C0["r7"], C0["r8a"] + K8A_TXT, mixta([("¿Y PUESTAS?", BLANCO)], "disp_xb", 132), y=380, pop=1.14, entra=2)   # v02: cruza el corte
 
 # CTA: ficha del logo + una pregunta y una acción
 lg = Image.open(LOGO).convert("RGB")
