@@ -11,6 +11,8 @@
 #   bandera.»; globo de cerveza visible 2,6–3,3 y desde 5,4 → BA se usa 3,4–5,2 y 10,0–13,6), CO …0636 copas por club
 #   (animación), GO …4760 el gol (cámara alta), PL …1992 placa «CAMPEÓN 2020 · 2021 · 2026».
 # Sin voz (la bandera ya es texto). Audio: diseño sintetizado (tribuna, pulso, golpes, colchón); el audio de los clips no se usa.
+# v04 (29/11): sin el descargo «Roccé no tiene relación con…» ni la placa negra que lo contenía (Gianluca: «No puedo subir
+# un video que tenga eso»). DESCARGO=1 reproduce la v03.
 # Uso: python3 scripts/jornada/bandera.py SALIDA.mp4   (SOLO_AUDIO=1 mide la mezcla sin renderizar)
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -23,6 +25,7 @@ CO = os.path.join(CL, "7713350958293519636.mp4")
 GO = os.path.join(CL, "7713354784480234760.mp4")
 PL = os.path.join(CL, "7713351555214281992.mp4")
 salida = sys.argv[1]
+DESCARGO = os.environ.get("DESCARGO") == "1"   # v04: sin descargo por defecto
 
 # medidas a 1080×1920 (med/: pl_3s_regla.jpg, pl_menton.jpg, ba_globo*.jpg, posición de la bandera por cuadro)
 MENTON_PL = 450        # el mentón de Abel en PL termina en y≈444
@@ -165,7 +168,7 @@ PLACA_PL.alpha_composite(DESC_T.crop((0, 0, W - 60, DESC_T.size[1])), (60, _yd))
 # 1 · apuesta (cruza el corte hasta 1,6)
 txt(0, G_CARTELA, caja(["ABEL FERREIRA", "VA POR SU TERCERA."], 84, rotulo="FINAL DE LA LIBERTADORES"), y=960, pop=1.08,
     sale=False)
-txt(0, T0["r2"], DESC, y=Y_DESC, x=60, sale=False)
+if DESCARGO: txt(0, T0["r2"], DESC, y=Y_DESC, x=60, sale=False)
 # 2 · pista + gran pregunta: la tribuna de Estudiantes
 txt(T0["r2"], T0["r3"], chico("TRIBUNA DE ESTUDIANTES"), y=300)
 CART2, Y1_C2 = cartela([("“A LA GLORIA", 78, BL), ("NO SE LLEGA POR UN", 78, BL), ("CAMINO DE ROSAS.”", 78, BL)], 420)
@@ -173,29 +176,29 @@ assert 420 > MARCA_CONMEBOL + 40
 txt(G_CARTELA, T0["r3"], CART2, y=0, x=0, entra=3, sale=False)
 txt(G_QUIEN, T0["r3"], fondo_suave(titular(["¿DE QUIÉN ES ESTA FRASE?"], size=78, clave=0), alfa=0.5), y=Y1_C2 + 26,
     pop=1.12, sale=False)
-txt(T0["r2"], T0["r3"], DESC, y=Y_DESC_BA, x=60, sale=False)
+if DESCARGO: txt(T0["r2"], T0["r3"], DESC, y=Y_DESC_BA, x=60, sale=False)
 # 3 · sube lo que está en juego · pista 2
 C3, _ = cartela([("ESTUDIANTES TIENE 4.", 84, BL)], Y_TOPE)
 txt(T0["r3"], T0["r4"], C3, y=0, x=0, sale=False)
-txt(T0["r3"], T0["r4"], DESC, y=Y_DESC_CO, x=60, sale=False)
+if DESCARGO: txt(T0["r3"], T0["r4"], DESC, y=Y_DESC_CO, x=60, sale=False)
 # 4 · evidencia: el gol
 txt(T0["r4"], G_GOL, etiqueta("52'", 50), y=1160, sale=False)
 txt(G_GOL, T0["r5"], caja(["SOSA. 1-0."], 100), y=1110, pop=1.15, sale=False)
-txt(T0["r4"], T0["r5"], DESC, y=Y_DESC, x=60, sale=False)
+if DESCARGO: txt(T0["r4"], T0["r5"], DESC, y=Y_DESC, x=60, sale=False)
 # 5 · resolución esperada
 C5, Y1_C5 = cartela([("PALMEIRAS CAMPEÓN.", 70, BL), ("ABEL, SU TERCERA.", 70, CEL)], Y_TOPE, pad=22)
 assert Y1_C5 <= 492, Y1_C5            # el pelo de Abel empieza en y≈500
 txt(T0["r5"], T0["r6"], C5, y=0, x=0, sale=False)
-txt(T0["r5"], T0["r6"], DESC, y=Y_DESC, x=60, sale=False)
+if DESCARGO: txt(T0["r5"], T0["r6"], DESC, y=Y_DESC, x=60, sale=False)
 # 6 · giro
 C6, _ = cartela([("ESA FRASE ES DE", 74, BL), ("OSVALDO ZUBELDÍA.", 86, CEL)], 420, encabezado="DT DE ESTUDIANTES")
 txt(G_GIRO, T0["r7"], C6, y=0, x=0, entra=2, sale=False)
-txt(T0["r6"], T0["r7"], DESC, y=Y_DESC_BA, x=60, sale=False)
+if DESCARGO: txt(T0["r6"], T0["r7"], DESC, y=Y_DESC_BA, x=60, sale=False)
 # 7 · pista cobrada
 C7, Y1_C7 = cartela([("3 DE ESAS 4 LAS GANÓ ÉL:", 66, BL), ("1968, 1969 Y 1970.", 84, CEL)], Y_TOPE)
 assert (950 - Y0_R7) * 1.5 >= Y1_C7 + 25, Y1_C7      # el escudo de EDLP (borde de arriba y≈950 en la fuente) queda debajo de la cartela
 txt(T0["r7"], T0["r8"], C7, y=0, x=0, sale=False)
-txt(T0["r7"], T0["r8"], DESC, y=Y_DESC_CO, x=60, sale=False)
+if DESCARGO: txt(T0["r7"], T0["r8"], DESC, y=Y_DESC_CO, x=60, sale=False)
 # 8 · cierra el giro: entre el mentón y las copas
 C8, Y1_C8 = cartela([("ABEL IGUALÓ A ZUBELDÍA.", 56, BL), ("GANÁNDOLE A ESTUDIANTES.", 56, BL)], MENTON_PL + 28, pad=20,
                     max_alto=COPAS_PL - 10 - (MENTON_PL + 28))
@@ -203,10 +206,10 @@ txt(T0["r8"], T0["r9"], C8, y=0, x=0, sale=False)
 # 9 · reenganche
 C9, Y1_C9 = cartela([("¿VA POR LA CUARTA?", 80, CEL)], MENTON_PL + 40, pad=22, max_alto=COPAS_PL - 10 - (MENTON_PL + 40))
 txt(T0["r9"], T0["r10"], C9, y=0, x=0, pop=1.1, sale=False)
-txt(T0["r8"], T0["r10"], PLACA_PL, y=0, x=0, sale=False)
+if DESCARGO: txt(T0["r8"], T0["r10"], PLACA_PL, y=0, x=0, sale=False)
 # 10 · firma
 txt(T0["r10"], N, placa_firma("GIVE HISTORY YOUR NAME."), y=0, x=0, sale=False, entra=2)
-txt(T0["r10"], N, DESC, y=Y_DESC, x=60, sale=False)
+if DESCARGO: txt(T0["r10"], N, DESC, y=Y_DESC, x=60, sale=False)
 # crédito arriba a la izquierda (encima de la marca de agua de CONMEBOL), al final: queda sobre todo
 def credito(t):
     """crédito en una pastilla azul noche translúcida: se lee sobre el cielo blanco de AB y queda arriba del trofeo de la
