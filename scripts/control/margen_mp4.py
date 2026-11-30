@@ -9,8 +9,9 @@ Uso: margen_mp4.py RECETA.py MASTER.mp4 SALIDA.json [CARPETA_HOJA]
   · letras con y > 1000 (a la derecha están los botones de IG): x ≤ 950; durante la entrada se toleran hasta 3 cuadros
     y 30 px;
   · letras en reposo: x ≤ 950 a cualquier altura;
-  · el rótulo de la fuente («Video: …», letra 235/235/235) se controla aparte: entero en el cuadro y fuera de la zona de
-    botones (x > 950 con y > 1000). Si queda debajo de y 1350, avisa (puede taparlo el pie: vista previa en la app);
+  · el rótulo de la fuente («Video: …», letra 235/235/235): desde el 30/11 (regla de Gianluca, Roma doc 44) es FALLA en
+    cualquier máster. Solo con CREDITO=1 (reproducir versiones viejas) se controla como antes: entero en el cuadro y fuera
+    de la zona de botones (x > 950 con y > 1000), y avisa si queda debajo de y 1350;
   · excepciones registradas por hash del flujo de video (EXCEPCIONES): se marcan, pero no hacen fallar el control;
 - MP4 (solo aviso): en los primeros cuadros de cada texto, la última columna desde x 900 con ≥ 3 píxeles de color de
   letra (blanco ≥ 230 o celeste 170/208/240 ± 28) dentro de su franja. Da falsos positivos con la red, la espuma o
@@ -89,6 +90,10 @@ for i, t, lx0, lx1, ly0, ly1, (cw, ch), fuente in textos:
     if fuente:
         entero = all(f["x0_geom"] >= 0 and f["x1_geom"] <= W - 1 and f["y"][0] >= 0 and f["y"][1] <= H - 1 for f in filas)
         cumple = entero and not abajo
+        if os.environ.get("CREDITO") != "1":
+            # regla de Gianluca (30/11/2026 07:43 UTC) y Roma doc 44: nunca créditos dentro del video
+            cumple = False
+            avisos.append("rótulo de fuente en el video: prohibido desde el 30/11 (solo se tolera con CREDITO=1)")
         if any(f["y"][1] > 1350 for f in filas): avisos.append("rótulo debajo de y 1350: mirar el pie en la vista previa")
     else:
         cumple = len(abajo) <= 3 and all(f["x1_geom"] - 950 <= 30 for f in abajo) and reposo["x1_geom"] <= 950
