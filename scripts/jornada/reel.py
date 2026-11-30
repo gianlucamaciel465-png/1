@@ -66,8 +66,14 @@ def fondo_tarjeta(k):
     return grano(_TF.copy(), 3.0, k)
 
 
+# Regla permanente (Gianluca, 30/11/2026 07:43 UTC): NUNCA créditos dentro de los videos; los da él en la descripción.
+# rotulo_fuente devuelve una capa transparente del mismo tamaño (así no cambian la lista de textos ni la geometría).
+# CREDITO=1 reproduce las versiones viejas, que lo llevaban (se lee en cada llamada).
+
+
 def rotulo_fuente(txt):
-    return capa_texto([txt], "inter_sb", 28, color=(235, 235, 235), sombra=0.7, radio_sombra=6, alinear="l", ancho=600)
+    c = capa_texto([txt], "inter_sb", 28, color=(235, 235, 235), sombra=0.7, radio_sombra=6, alinear="l", ancho=600)
+    return c if os.environ.get("CREDITO") == "1" else Image.new("RGBA", c.size, (0, 0, 0, 0))
 
 
 def pop(k, dur=4, desde=1.18):

@@ -21,7 +21,8 @@ Sale con código 0 si cumple (o es una excepción registrada) y 1 si no.
 import sys, os, json, subprocess, numpy as np, cv2
 rec, mp4, out = sys.argv[1], sys.argv[2], sys.argv[3]
 carp = sys.argv[4] if len(sys.argv) > 4 else None
-EXCEPCIONES = {"f21b72fefef202e3": "C v02 «El capitán»: excepción registrada (Roma, doc 39)"}
+EXCEPCIONES = {"f21b72fefef202e3": "C v02 «El capitán»: excepción registrada (Roma, doc 39)",
+               "a2b5043622cd66d2": "C v03 «El capitán» (v02 sin el crédito, regla del 30/11): misma excepción del doc 39"}
 W, H = 1080, 1920
 src = open(rec).read()
 cut = src.index("# ---------- sonido") if "# ---------- sonido" in src else src.index("\ndef sonido(")

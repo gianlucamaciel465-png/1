@@ -127,6 +127,8 @@ def banda(y0, y1, lineas, tapa=None):
 def credito_derecha(s):
     c = rotulo_fuente(s)
     bb = c.getbbox()
+    if bb is None:                            # sin crédito (regla del 30/11): capa vacía con el ancho que tenía
+        bb = capa_texto([s], "inter_sb", 28, color=(235, 235, 235), sombra=0.7, radio_sombra=6, alinear="l", ancho=600).getbbox()
     return c.crop((0, 0, bb[2] + 2, c.size[1]))
 
 

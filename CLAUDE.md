@@ -89,7 +89,8 @@ Punto de partida para piezas nuevas; el encargo concreto manda. Detalle con tiem
 - **Audio:** cambio de energía marcado en el giro (sube la música, o el gancho se apaga hasta casi silencio antes del producto). Sin silencios largos al final (≤ 0,5 s) o con fundido musical.
 - **Subtítulos** (solo cuando hay voz en off y el encargo los pide): 1–4 palabras por vez, blanco con sombra, a ~77 % de la altura; palabras de venta en MAYÚSCULAS y más grandes.
 - **Duración:** 9–17 s con música; hasta ~27 s con voz en off.
-- **Derechos:** los ganchos de las referencias son material de terceros (transmisión de F1, recital, video 3D). Pueden generar reclamos o audio silenciado: avisar cuando un gancho propuesto sea ajeno y preferir material con uso permitido.
+- **Derechos (Gianluca, 30/11/2026 07:43 UTC, permanente: «Se puede subir todo siempre»):** el riesgo de reclamo por clips de terceros (F1, ITF, CONMEBOL, recitales…) queda aceptado siempre: no preguntar más por eso. Igual puede haber audio silenciado o reclamos; se registra, no frena.
+- **Créditos y descargos (misma fecha, permanente):** **NUNCA** créditos dentro del video («Video: …» incluido) — los da Gianluca en la descripción —, y **NUNCA** «Roccé no tiene nada que ver con…», sea cual sea la empresa. En el motor de jornada, `rotulo_fuente` sale vacío salvo `CREDITO=1` (solo para reproducir versiones viejas).
 
 ## Adaptar referencias (criterio de Gianluca, 27/10/2026 — vale para todos los chats)
 Detalle: `REFERENCIAS/paquete_2026-10-27/` (prompt, manifiesto, preparador) y `REFERENCIAS/analisis/PAQUETE_2026-10-27_analisis.md`.

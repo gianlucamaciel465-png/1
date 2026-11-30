@@ -26,6 +26,13 @@ GO = os.path.join(CL, "7713354784480234760.mp4")
 PL = os.path.join(CL, "7713351555214281992.mp4")
 salida = sys.argv[1]
 DESCARGO = os.environ.get("DESCARGO") == "1"   # v04: sin descargo por defecto
+# v06 (30/11): margen derecho de la casa (Roma, doc 41): letras en reposo x ≤ 950; abajo (y > 1000), también en el pico
+# del pop. La apuesta (y 1001–1208) llegaba a x 967 en reposo y 1001 con el pop; «¿DE QUIÉN ES ESTA FRASE?», a 981.
+# A1_VERSION=v05 reproduce los tamaños anteriores (v05 = v04 sin el crédito; v04 además con CREDITO=1).
+A1_VERSION = os.environ.get("A1_VERSION", "v06")
+def _cabe(lineas, size, ancho, fk="disp_xb"):
+    while max(fuente(fk, size).getlength(l) for l in lineas) > ancho: size -= 1
+    return size
 
 # medidas a 1080×1920 (med/: pl_3s_regla.jpg, pl_menton.jpg, ba_globo*.jpg, posición de la bandera por cuadro)
 MENTON_PL = 450        # el mentón de Abel en PL termina en y≈444
@@ -166,7 +173,9 @@ PLACA_PL.alpha_composite(DESC_T.crop((0, 0, W - 60, DESC_T.size[1])), (60, _yd))
 
 # ---------- capas por fila ----------
 # 1 · apuesta (cruza el corte hasta 1,6)
-txt(0, G_CARTELA, caja(["ABEL FERREIRA", "VA POR SU TERCERA."], 84, rotulo="FINAL DE LA LIBERTADORES"), y=960, pop=1.08,
+_L1 = ["ABEL FERREIRA", "VA POR SU TERCERA."]
+txt(0, G_CARTELA, caja(_L1, 84 if A1_VERSION in ("v04", "v05") else _cabe(_L1, 84, int(2 * (950 - W / 2) / 1.08)),
+                       rotulo="FINAL DE LA LIBERTADORES"), y=960, pop=1.08,
     sale=False)
 if DESCARGO: txt(0, T0["r2"], DESC, y=Y_DESC, x=60, sale=False)
 # 2 · pista + gran pregunta: la tribuna de Estudiantes
@@ -174,7 +183,7 @@ txt(T0["r2"], T0["r3"], chico("TRIBUNA DE ESTUDIANTES"), y=300)
 CART2, Y1_C2 = cartela([("“A LA GLORIA", 78, BL), ("NO SE LLEGA POR UN", 78, BL), ("CAMINO DE ROSAS.”", 78, BL)], 420)
 assert 420 > MARCA_CONMEBOL + 40
 txt(G_CARTELA, T0["r3"], CART2, y=0, x=0, entra=3, sale=False)
-txt(G_QUIEN, T0["r3"], fondo_suave(titular(["¿DE QUIÉN ES ESTA FRASE?"], size=78, clave=0), alfa=0.5), y=Y1_C2 + 26,
+txt(G_QUIEN, T0["r3"], fondo_suave(titular(["¿DE QUIÉN ES ESTA FRASE?"], size=78, clave=0, ancho=900 if A1_VERSION in ("v04", "v05") else 816), alfa=0.5), y=Y1_C2 + 26,
     pop=1.12, sale=False)
 if DESCARGO: txt(T0["r2"], T0["r3"], DESC, y=Y_DESC_BA, x=60, sale=False)
 # 3 · sube lo que está en juego · pista 2
@@ -218,6 +227,8 @@ def credito(t):
     tw = int(f.getlength(t))
     img = Image.new("RGBA", (W, 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    if os.environ.get("CREDITO") != "1":     # regla del 30/11: nunca créditos dentro del video (CREDITO=1 → v04)
+        return img
     d.rounded_rectangle([48, 0, 48 + tw + 24, 36], radius=10, fill=NOCHE + (150,))
     d.text((60, 3), t, font=f, fill=(240, 240, 240, 255))
     return img
