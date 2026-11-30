@@ -16,6 +16,7 @@
 #   RA …384451 radio y corralito (subtítulos de la otra voz en ≈170,430–900,640 en 21–23,6) · PO …737238 podio.
 # Audio: el de LA y TE trae relato en inglés de punta a punta (qc/transcr_f1.txt) y el del podio tiene armónicos que pueden ser
 # música: van solo diseño sintetizado (con un motor sintetizado en las filas 1–2) y la radio real de Russell (RA 9,1–12,3).
+# v03 (30/11): fila 2 sin «LARGADA:» (doc 31, cambio 2, y doc 32). B_VERSION=v02 reproduce la v02.
 # Uso: python3 scripts/jornada/telgopor.py SALIDA.mp4
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
@@ -136,7 +137,14 @@ CAB = ("GP DE QATAR · RUSSELL VS. ANTONELLI", 36, CEL, None)
 txt(0.0, G_PUNTA, banda(380, 600, [CAB, ("MISMO EQUIPO.", 100, BL, None)], LEY_LA), y=0, x=0, sale=False)
 txt(G_PUNTA, T0["r2"], banda(380, 600, [CAB, ("UNA SOLA PUNTA.", 100, CEL, None)], LEY_LA), y=0, x=0, sale=False)
 # 2 · largada
-txt(T0["r2"], T0["r5"], grande(["LARGADA:", "RUEDA CON RUEDA."], {1: "RUEDA CON RUEDA."}), y=Y_CAB, pop=1.08)
+if os.environ.get("B_VERSION", "v03") == "v02":
+    txt(T0["r2"], T0["r5"], grande(["LARGADA:", "RUEDA CON RUEDA."], {1: "RUEDA CON RUEDA."}), y=Y_CAB, pop=1.08)
+else:
+    # v03 (Roma, doc 31, cambio 2; Pepe, doc 32: ninguna fuente pone la pelea en la largada ni en la vuelta 1): sale
+    # «LARGADA:» y «RUEDA CON RUEDA.» queda solo, en el mismo renglón (y + una línea) y con los mismos tiempos
+    _sz = 96
+    while max(fuente("disp_xb", _sz).getlength(l) for l in ["LARGADA:", "RUEDA CON RUEDA."]) > 900: _sz -= 2
+    txt(T0["r2"], T0["r5"], grande(["RUEDA CON RUEDA."], {0: "RUEDA CON RUEDA."}, size=_sz), y=Y_CAB + int(_sz * 1.08), pop=1.08)
 # 5 · gran pregunta
 txt(T0["r5"], G_SALE, grande(["PARADA EN BOXES."]), y=Y_CAB, pop=1.08)
 txt(G_SALE, T0["r6"], grande(["¿SALE ADELANTE?"], {0: "¿SALE ADELANTE?"}, size=104), y=Y_CAB, pop=1.10)
