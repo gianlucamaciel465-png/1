@@ -11,13 +11,14 @@
 #    («¿cuál leés vos?») cae sobre la foto A, que muestra la respuesta que espera el que mira;
 #  - foto A: ventana 9:16 x 1200–2287 (el punto de «close.» termina en x ≈2090), empuje 1,00 → 1,10 hacia el estampado;
 #  - fila 4: la foto A girada 180° sin espejar, ventana x 1490–2576 (entra el mar del borde derecho, que queda a la izquierda);
-#  - fila 5: 4625 1,55–4,1 (la toma dura 4,23 s y V1 usa 1,0–1,37);
+#  - fila 5 (v02, Roma doc 22): 7857 3,97–6,50, donde terminó la fila 3 (en v01 era 4625, la misma remera en la roca que el
+#    cierre). Los dos textos van abajo con placa, como la fila 3, y la toma va muda (las olas suben al final);
 #  - foto B: la foto es horizontal, así que «más abierta» (x 700–2140) no entra en 9:16 sin cortar. Va en una ventana más ancha
 #    sobre la misma foto ampliada y desenfocada (franja sin persona de la izquierda: cielo, mar y rocas), como en las tomas
 #    horizontales de la casa;
 #  - fila 8: 7793 2,5–4,4: desde ≈4,5 la «e» final de «Privée» toca el borde derecho (V1 usa 7793 2,0–2,35);
 #  - la foto ya salió en «Casi» v02 (29/11, recorte x 1316–2403). Lo decide Roma.
-# Color: 3375, 4625, 4531, 4530 y 4627 son HLG → SDR (TM); blancos neutros con la cursiva celeste protegida. La foto es
+# Color: 3375, 4531, 4530 y 4627 son HLG → SDR (TM); blancos neutros con la cursiva celeste protegida. La foto es
 # Display P3 → sRGB (ImageCms) con el blanco neutralizado (como en casi.py).
 # Uso: python3 scripts/jornada/lo_que_leen.py SALIDA.mp4      (PREVIEW=hoja.jpg [CUADROS=…] → hoja rápida;
 #      SOLO_AUDIO=x.wav → solo la mezcla, para medir)
@@ -85,7 +86,8 @@ assert TV["w5"] + DV["w5"] <= T0["r7"] - 0.05
 assert TV["w8"] + DV["w8"] <= DUR - 0.3
 R8_T0 = 2.5
 assert R8_T0 + (C0["r9"] - C0["r8"]) / FPS <= 4.45, "7793: la cursiva toca el borde desde ≈4,5"
-assert 1.55 + (C0["giro"] - C0["r5"]) / FPS <= 4.20, "4625 dura 4,23 s"
+R5_T0 = 3.97                                          # v02: sigue 7857 donde terminó la fila 3 (2,6 + 1,367)
+assert R5_T0 + (C0["giro"] - C0["r5"]) / FPS <= 6.95, "7857 dura 6,965 s"
 
 
 # ---------- color ----------
@@ -112,6 +114,7 @@ def oscuro(y0, y1, fuerza):
 
 
 ARRIBA = oscuro(None, 880, 0.55)
+ARRIBA9 = oscuro(None, 1000, 0.72)                     # v02: CTA (la línea chica de abajo medía 2,1:1); la remera empieza en y ≈1025
 
 
 _WB = {}
@@ -236,12 +239,12 @@ SEG = [
     dict(c0=C0["r2"], c1=C0["r3"], fuente=foto_a),
     seg(C0["r3"], C0["r4"], lector_full("r3", "7857", 2.6, post=(ABAJO,)), "r3"),
     dict(c0=C0["r4"], c1=C0["r5"], fuente=foto_girada),
-    seg(C0["r5"], C0["giro"], lector_full("r5", "4625", 1.55, post=(nb_prot, ARRIBA)), "r5"),
+    seg(C0["r5"], C0["giro"], lector_full("r5", "7857", R5_T0, post=(ABAJO,)), "r5"),
     seg(C0["giro"], C_CORTE, lector_full("g1", "4531", 3.5, post=(nb_prot, ARRIBA)), "g1"),
     seg(C_CORTE, C0["r7"], lector_full("g2", "4530", 1.0, post=(nb_prot, ARRIBA)), "g2"),
     dict(c0=C0["r7"], c1=C0["r8"], fuente=foto_b),
     seg(C0["r8"], C0["r9"], lector_full("r8", "7793", R8_T0, post=(ABAJO,)), "r8"),
-    seg(C0["r9"], N, lector_full("r9", "4627", 0.0, post=(nb_prot, ARRIBA), congelar_desde=N - C0["r9"] - 6), "r9"),
+    seg(C0["r9"], N, lector_full("r9", "4627", 0.0, post=(nb_prot, ARRIBA9), congelar_desde=N - C0["r9"] - 6), "r9"),
 ]
 
 # ---------- textos ----------
@@ -249,6 +252,7 @@ T = []
 
 
 def txt(a, b, capa, y=0, x=None, pop=1.0, entra=0, sale=True):
+    y = y - getattr(capa, "dy", 0)                     # las capas con barra traen margen arriba: el texto queda donde estaba
     d = dict(c0=a, c1=b, capa=capa, y=y, pop=pop, entra=entra, sale=sale)
     if x is not None: d["x"] = x
     T.append(d)
@@ -268,31 +272,40 @@ def bloque(lineas, size, fk="disp_xb", placa=0.0):
         for p, col in ln:
             if col != BLANCO: d.text((x, rs + i * lh), p, font=f, fill=col + (255,))
             x += f.getlength(p)
-    return fondo_suave(base, alfa=placa, pad=24) if placa else base
+    if not placa: return base
+    # v02: barra translúcida que llega a 40 px o más de cada letra (el contraste se mide en un anillo de 22–40 px,
+    # fuera de la sombra): margen de M px arriba y abajo para que la barra no se corte en el borde de la capa
+    M = 44
+    ext = Image.new("RGBA", (base.size[0], base.size[1] + 2 * M), (0, 0, 0, 0)); ext.paste(base, (0, M))
+    out = fondo_suave(ext, alfa=placa, pad=40)
+    out.dy = M
+    return out
 
 
 def ct(t): return int(round(t * FPS))
 
 
+BARRA = 0.45                                           # v02: barra detrás de todos los textos de las filas
+BARRA_CLARA = 0.60                                     # sobre la remera blanca o el cielo (filas 1, 2 y 4): con 0,45 medían 2,4–2,9:1
 Y_T = 250                                              # textos de arriba
 Y_B = 1300                                             # textos de abajo
 c_puesta = ct(TV["w1"] + palabra("w1", "Puesta") - 0.03)
-txt(0, c_puesta, bloque([[("ESTA REMERA", BLANCO)], [("TIENE DOS FRASES.", BLANCO)]], 96, placa=0.30), y=Y_T, pop=1.08)
-txt(c_puesta, ct(TV["w2"]), bloque([[("PUESTA,", BLANCO)], [("¿CUÁL LEÉS ", BLANCO), ("VOS?", CEL)]], 104, placa=0.30),
+txt(0, c_puesta, bloque([[("ESTA REMERA", BLANCO)], [("TIENE DOS FRASES.", BLANCO)]], 96, placa=BARRA_CLARA), y=Y_T, pop=1.08)
+txt(c_puesta, ct(TV["w2"]), bloque([[("PUESTA,", BLANCO)], [("¿CUÁL LEÉS ", BLANCO), ("VOS?", CEL)]], 104, placa=BARRA_CLARA),
     y=Y_T, pop=1.10, entra=2)
-txt(ct(TV["w2"]), C0["r3"], bloque([[("¿LA DE ", BLANCO), ("ADELANTE?", CEL)]], 104, placa=0.30), y=Y_T, pop=1.10, entra=2)
-txt(C0["r3"], C0["r4"], bloque([[("PARA LEERLA,", BLANCO)], [("BAJÁS LA CABEZA…", BLANCO)]], 92), y=Y_B, pop=1.06, entra=2)
-txt(C0["r4"], C0["r5"], bloque([[("…Y LA VES", BLANCO)], [("DADA VUELTA.", CEL)]], 100, placa=0.32), y=Y_B, pop=1.08,
+txt(ct(TV["w2"]), C0["r3"], bloque([[("¿LA DE ", BLANCO), ("ADELANTE?", CEL)]], 104, placa=BARRA_CLARA), y=Y_T, pop=1.10, entra=2)
+txt(C0["r3"], C0["r4"], bloque([[("PARA LEERLA,", BLANCO)], [("BAJÁS LA CABEZA…", BLANCO)]], 92, placa=BARRA), y=Y_B, pop=1.06, entra=2)
+txt(C0["r4"], C0["r5"], bloque([[("…Y LA VES", BLANCO)], [("DADA VUELTA.", CEL)]], 100, placa=BARRA_CLARA), y=Y_B, pop=1.08,
     entra=2)
 c_esa = ct(TV["w4"] + palabra("w4", "Esa") - 0.03)
-txt(C0["r5"], c_esa, bloque([[("¿Y LA DE ATRÁS?", BLANCO)]], 100), y=Y_T, pop=1.08, entra=2)
-txt(c_esa, C0["giro"], bloque([[("ESA, ", BLANCO), ("NUNCA.", CEL)]], 120), y=Y_T, pop=1.12, entra=2)
-txt(ct(TV["w5"]), C0["r7"], bloque([[("NINGUNA ES", BLANCO)], [("PARA VOS.", CEL)]], 124), y=Y_T + 20, pop=1.14, entra=3)
-txt(C0["r7"], C0["r8"], bloque([[("LA DE ADELANTE", BLANCO)], [("LA LEE EL QUE ", BLANCO), ("TE CRUZA.", CEL)]], 84),
+txt(C0["r5"], c_esa, bloque([[("¿Y LA DE ATRÁS?", BLANCO)]], 100, placa=BARRA), y=Y_B, pop=1.08, entra=2)
+txt(c_esa, C0["giro"], bloque([[("ESA, ", BLANCO), ("NUNCA.", CEL)]], 120, placa=BARRA), y=Y_B, pop=1.12, entra=2)
+txt(ct(TV["w5"]), C0["r7"], bloque([[("NINGUNA ES", BLANCO)], [("PARA VOS.", CEL)]], 124, placa=BARRA), y=Y_T + 20, pop=1.14, entra=3)
+txt(C0["r7"], C0["r8"], bloque([[("LA DE ADELANTE", BLANCO)], [("LA LEE EL QUE ", BLANCO), ("TE CRUZA.", CEL)]], 84, placa=BARRA),
     y=160, pop=1.06, entra=2)
-txt(C0["r8"], C0["r9"], bloque([[("LA DE ATRÁS,", BLANCO)], [("EL QUE TE VE ", BLANCO), ("IRTE.", CEL)]], 92), y=Y_B,
+txt(C0["r8"], C0["r9"], bloque([[("LA DE ATRÁS,", BLANCO)], [("EL QUE TE VE ", BLANCO), ("IRTE.", CEL)]], 92, placa=BARRA), y=Y_B,
     pop=1.06, entra=2)
-txt(C0["r9"], C0["cta"], bloque([[("LO QUE DEJÁS ATRÁS", BLANCO)], [("LLEVA ", BLANCO), ("UN NOMBRE.", CEL)]], 92), y=Y_T + 30,
+txt(C0["r9"], C0["cta"], bloque([[("LO QUE DEJÁS ATRÁS", BLANCO)], [("LLEVA ", BLANCO), ("UN NOMBRE.", CEL)]], 92, placa=BARRA), y=Y_T + 30,
     pop=1.08, entra=2)
 # CTA: ficha del logo + lema + acción + prenda
 lg = Image.open(LOGO).convert("RGB")
@@ -313,7 +326,8 @@ txt(c_mand, N, bloque([[("Mandáselo a quien siempre", BLANCO)], [("llega despu�
 txt(c_mand + 10, N, capa_texto(["Remera Founders Privée"], "inter_m", 40, color=(225, 232, 242), sombra=0.8, radio_sombra=10),
     y=630, entra=5, sale=False)
 for t in T:                                            # nada de texto en la zona de la interfaz de IG de abajo
-    assert t["y"] + t["capa"].size[1] <= 1600, t
+    _al = np.asarray(t["capa"])[..., 3]; _f = np.nonzero((_al > 8).any(1))[0]
+    assert t["y"] + _f.max() <= 1600, (t, t["y"] + _f.max())   # borde real (letra, sombra o barra)
 
 # ---------- audio ----------
 def sonido(x, dur):
@@ -338,7 +352,7 @@ def sonido(x, dur):
     x[int(gi * SR):int((gi + 0.30) * SR)] *= 0.04
     golpe(x, gi, 0.30, f0=40, caida=0.35)
     tc = C_CORTE / FPS
-    golpe(x, tc, 0.55, f0=42, caida=0.5); brillo(x, tc + 0.02, 0.06, 1.4)
+    golpe(x, tc, 0.275, f0=42, caida=0.5); brillo(x, tc + 0.02, 0.03, 1.4)   # v02: −6 dB, caen dentro de «Ninguna es para vos.»
     dron(x, gi + 0.1, T0["r7"], f=46, g=0.03)
     # reenganche y CTA: música sintetizada de 100 BPM
     r7 = T0["r7"]; BEAT = 0.6
