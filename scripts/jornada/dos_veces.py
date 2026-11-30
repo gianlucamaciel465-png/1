@@ -306,12 +306,25 @@ a_lp = env(a_lp, [(0, 0.0), (0.15, 1.0), (T0["r9"] - T_LOOP, 1.0), (T0["r9"] - T
 EXTRA = [(T0["r6"], a_c1), (T_LOOP, a_lp)]
 
 
+# v02 (Roma, doc 35, cambio 1): pulso y colchón de las filas 1–5 y 9 más llenos, para que la voz quede 12–15 dB arriba
+# (v01: 18,5–20,5 dB). G_FONDO=1 reproduce la v01.
+G_FONDO = 10 ** (float(os.environ.get("G_FONDO_DB", 9.5)) / 20)
+G_A2 = float(os.environ.get("G_A2_DB", 3.0))
+
+
 def sonido(x, dur):
     rng = np.random.default_rng(30)
     x += np.convolve(rng.normal(0, 1, len(x)), np.ones(80) / 80, "same") * 0.005
     # filas 1–5: pulso a 120 por minuto, colchón grave y un golpe en cada corte
-    for t_ in np.arange(0.0, T0["r6"] - 0.05, 0.5): golpe(x, t_, 0.10, f0=54, caida=0.10)
-    colchon(x, 0.0, T0["r6"] - 0.1, [146.8, 185.0, 220.0, 293.7], 0.06, ataque=0.2, suelta=0.1)
+    cama = np.zeros_like(x)
+    for t_ in np.arange(0.0, T0["r6"] - 0.05, 0.5): golpe(cama, t_, 0.10, f0=54, caida=0.10)
+    colchon(cama, 0.0, T0["r6"] - 0.1, [146.8, 185.0, 220.0, 293.7], 0.06, ataque=0.2, suelta=0.1)
+    # a2 (fila 2) queda más alta que el resto con la misma cama: +G_A2 dB solo mientras dura, con rampas de 0,15 s
+    ga2 = 10 ** (G_A2 / 20)
+    v0, v1 = TV["a2"] - 0.10, TV["a2"] + LARGO["a2"] + 0.10
+    tt = np.arange(len(x)) / SR
+    g = G_FONDO * np.interp(tt, [v0 - 0.15, v0, v1, v1 + 0.15], [1, ga2, ga2, 1], left=1, right=1)
+    x += cama * (g[:, None] if x.ndim == 2 else g)
     golpe(x, T_Y1, 0.18, f0=48, caida=0.25)
     golpe(x, T0["r2"], 0.26, f0=46, caida=0.30); tic(x, T0["r2"] + 0.02, 0.10)          # pique
     golpe(x, T_PREG, 0.20, f0=48, caida=0.25)
@@ -320,8 +333,8 @@ def sonido(x, dur):
     # filas 6–8: solo el audio real del clip 1 (se corta el pulso); golpe grave con el corte al clip 2
     golpe(x, T0["corte"], 0.34, f0=40, caida=float(os.environ.get("CAIDA_CORTE", 0.12)))   # corto: a8 entra 0,05 s después (con 0,55 tapaba la voz)
     # fila 9: pulso
-    for t_ in np.arange(T0["r9"], T0["r10"] - 0.05, 0.5): golpe(x, t_, 0.10, f0=52, caida=0.10)
-    colchon(x, T0["r9"], T0["r10"], [130.8, 164.8, 196.0], 0.06, ataque=0.2, suelta=0.1)
+    for t_ in np.arange(T0["r9"], T0["r10"] - 0.05, 0.5): golpe(x, t_, 0.10 * G_FONDO, f0=52, caida=0.10)
+    colchon(x, T0["r9"], T0["r10"], [130.8, 164.8, 196.0], 0.06 * G_FONDO, ataque=0.2, suelta=0.1)
     golpe(x, T_QUINTA, 0.20, f0=46, caida=0.25)
     # fila 10: firma
     golpe(x, T0["r10"], 0.34, f0=46, caida=0.5); brillo(x, T0["r10"] + 0.05, 0.06)
@@ -329,6 +342,7 @@ def sonido(x, dur):
 
 
 VOCES = [(TV[k], leer_wav(os.path.join(VOZ2 if k == "a5s" else VOZ, f"{k}.wav"))) for k in TV]
+LARGO = {k: len(a) / SR for k, (_, a) in zip(TV, VOCES)}
 DUCK = float(os.environ.get("DUCK", 12)); ANTICIPO = float(os.environ.get("ANTICIPO", 0.04))
 # la tribuna real tapa a7 (festejo del ace) y a8 (el giro): v01 medía voz/fondo 7,6 y 5,0 dB. Se baja solo el audio del
 # clip 1 mientras dura cada frase, con rampas de 0,12 s, hasta dejar la voz ≥ 10 dB arriba del fondo.

@@ -73,9 +73,16 @@ def recolor(img, f, x, y, sub, linea):
     return Image.fromarray(a, "RGBA")
 
 
-def titular_c(lineas, size=96, celeste=None, ancho=900):
+# v04 (30/11): letras en x ≤ 950 (regla de la casa del doc 04: a la derecha, desde ≈ y 1000, van los botones de Instagram).
+# Con ancho 900 centrado, seis textos llegaban a x 965–985, cuatro de ellos en y 1308–1500. B_VERSION=v02/v03 reproduce esas.
+B_VERSION = os.environ.get("B_VERSION", "v04")
+ANCHO_T = 900 if B_VERSION in ("v02", "v03") else 816
+
+
+def titular_c(lineas, size=96, celeste=None, ancho=None):
     """como titular(), pero `celeste` = {índice de línea: subcadena} pinta solo esa parte en celeste."""
     fk = "disp_xb"
+    ancho = ancho or ANCHO_T
     while max(fuente(fk, size).getlength(l) for l in lineas) > ancho: size -= 2
     img = capa_texto(lineas, fk, size, sombra=0.8, radio_sombra=14)
     f = fuente(fk, size); lh = int(size * 1.08)
@@ -103,7 +110,7 @@ def banda(y0, y1, lineas, tapa=None):
     d = ImageDraw.Draw(img)
     fs = []
     for s, size, col, sub in lineas:
-        while fuente("disp_xb", size).getlength(s) > 860: size -= 2
+        while fuente("disp_xb", size).getlength(s) > min(860, ANCHO_T): size -= 2
         fs.append((s, fuente("disp_xb", size), size, col, sub))
     alto = sum(int(sz * 1.12) for _, _, sz, _, _ in fs)
     assert alto <= y1 - y0 - 20, (lineas, alto, y1 - y0)
@@ -137,13 +144,13 @@ CAB = ("GP DE QATAR · RUSSELL VS. ANTONELLI", 36, CEL, None)
 txt(0.0, G_PUNTA, banda(380, 600, [CAB, ("MISMO EQUIPO.", 100, BL, None)], LEY_LA), y=0, x=0, sale=False)
 txt(G_PUNTA, T0["r2"], banda(380, 600, [CAB, ("UNA SOLA PUNTA.", 100, CEL, None)], LEY_LA), y=0, x=0, sale=False)
 # 2 · largada
-if os.environ.get("B_VERSION", "v03") == "v02":
+if B_VERSION == "v02":
     txt(T0["r2"], T0["r5"], grande(["LARGADA:", "RUEDA CON RUEDA."], {1: "RUEDA CON RUEDA."}), y=Y_CAB, pop=1.08)
 else:
     # v03 (Roma, doc 31, cambio 2; Pepe, doc 32: ninguna fuente pone la pelea en la largada ni en la vuelta 1): sale
     # «LARGADA:» y «RUEDA CON RUEDA.» queda solo, en el mismo renglón (y + una línea) y con los mismos tiempos
     _sz = 96
-    while max(fuente("disp_xb", _sz).getlength(l) for l in ["LARGADA:", "RUEDA CON RUEDA."]) > 900: _sz -= 2
+    while max(fuente("disp_xb", _sz).getlength(l) for l in ["LARGADA:", "RUEDA CON RUEDA."]) > ANCHO_T: _sz -= 2
     txt(T0["r2"], T0["r5"], grande(["RUEDA CON RUEDA."], {0: "RUEDA CON RUEDA."}, size=_sz), y=Y_CAB + int(_sz * 1.08), pop=1.08)
 # 5 · gran pregunta
 txt(T0["r5"], G_SALE, grande(["PARADA EN BOXES."]), y=Y_CAB, pop=1.08)
