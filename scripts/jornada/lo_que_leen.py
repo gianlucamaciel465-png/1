@@ -258,11 +258,23 @@ def txt(a, b, capa, y=0, x=None, pop=1.0, entra=0, sale=True):
     T.append(d)
 
 
-def bloque(lineas, size, fk="disp_xb", placa=0.0):
+# v03 (Roma doc 39): letras en x ≤ 950 (a la derecha están los botones de IG). Arriba, ancho 816 centrado en reposo; abajo
+# (textos en y > 1000), el ancho entra en 950 incluso en el pico del pop: ancho ≤ 820/pop. V2_VERSION=v02 reproduce la v02.
+V2_VERSION = os.environ.get("V2_VERSION", "v03")
+ANCHO_TXT = W - 110 if V2_VERSION == "v02" else 816
+
+
+def ab(pop):
+    """ancho máximo de un texto de abajo con ese pop."""
+    return W - 110 if V2_VERSION == "v02" else int(2 * (950 - W / 2) / pop)
+
+
+def bloque(lineas, size, fk="disp_xb", placa=0.0, ancho=None):
     """líneas centradas [[(texto, color), …], …] con sombra suave; placa > 0 → placa oscura difusa detrás."""
     full = ["".join(p for p, _ in ln) for ln in lineas]
     f = fuente(fk, size)
-    while max(f.getlength(l) for l in full) > W - 110:
+    ancho = ancho or ANCHO_TXT
+    while max(f.getlength(l) for l in full) > ancho:
         size -= 2; f = fuente(fk, size)
     rs = 14
     base = capa_texto(full, fk, size, color=BLANCO, sombra=0.8, radio_sombra=rs)
@@ -294,16 +306,16 @@ txt(0, c_puesta, bloque([[("ESTA REMERA", BLANCO)], [("TIENE DOS FRASES.", BLANC
 txt(c_puesta, ct(TV["w2"]), bloque([[("PUESTA,", BLANCO)], [("¿CUÁL LEÉS ", BLANCO), ("VOS?", CEL)]], 104, placa=BARRA_CLARA),
     y=Y_T, pop=1.10, entra=2)
 txt(ct(TV["w2"]), C0["r3"], bloque([[("¿LA DE ", BLANCO), ("ADELANTE?", CEL)]], 104, placa=BARRA_CLARA), y=Y_T, pop=1.10, entra=2)
-txt(C0["r3"], C0["r4"], bloque([[("PARA LEERLA,", BLANCO)], [("BAJÁS LA CABEZA…", BLANCO)]], 92, placa=BARRA), y=Y_B, pop=1.06, entra=2)
-txt(C0["r4"], C0["r5"], bloque([[("…Y LA VES", BLANCO)], [("DADA VUELTA.", CEL)]], 100, placa=BARRA_CLARA), y=Y_B, pop=1.08,
+txt(C0["r3"], C0["r4"], bloque([[("PARA LEERLA,", BLANCO)], [("BAJÁS LA CABEZA…", BLANCO)]], 92, placa=BARRA, ancho=ab(1.06)), y=Y_B, pop=1.06, entra=2)
+txt(C0["r4"], C0["r5"], bloque([[("…Y LA VES", BLANCO)], [("DADA VUELTA.", CEL)]], 100, placa=BARRA_CLARA, ancho=ab(1.08)), y=Y_B, pop=1.08,
     entra=2)
 c_esa = ct(TV["w4"] + palabra("w4", "Esa") - 0.03)
-txt(C0["r5"], c_esa, bloque([[("¿Y LA DE ATRÁS?", BLANCO)]], 100, placa=BARRA), y=Y_B, pop=1.08, entra=2)
-txt(c_esa, C0["giro"], bloque([[("ESA, ", BLANCO), ("NUNCA.", CEL)]], 120, placa=BARRA), y=Y_B, pop=1.12, entra=2)
+txt(C0["r5"], c_esa, bloque([[("¿Y LA DE ATRÁS?", BLANCO)]], 100, placa=BARRA, ancho=ab(1.08)), y=Y_B, pop=1.08, entra=2)
+txt(c_esa, C0["giro"], bloque([[("ESA, ", BLANCO), ("NUNCA.", CEL)]], 120, placa=BARRA, ancho=ab(1.12)), y=Y_B, pop=1.12, entra=2)
 txt(ct(TV["w5"]), C0["r7"], bloque([[("NINGUNA ES", BLANCO)], [("PARA VOS.", CEL)]], 124, placa=BARRA), y=Y_T + 20, pop=1.14, entra=3)
 txt(C0["r7"], C0["r8"], bloque([[("LA DE ADELANTE", BLANCO)], [("LA LEE EL QUE ", BLANCO), ("TE CRUZA.", CEL)]], 84, placa=BARRA),
     y=160, pop=1.06, entra=2)
-txt(C0["r8"], C0["r9"], bloque([[("LA DE ATRÁS,", BLANCO)], [("EL QUE TE VE ", BLANCO), ("IRTE.", CEL)]], 92, placa=BARRA), y=Y_B,
+txt(C0["r8"], C0["r9"], bloque([[("LA DE ATRÁS,", BLANCO)], [("EL QUE TE VE ", BLANCO), ("IRTE.", CEL)]], 92, placa=BARRA, ancho=ab(1.06)), y=Y_B,
     pop=1.06, entra=2)
 txt(C0["r9"], C0["cta"], bloque([[("LO QUE DEJÁS ATRÁS", BLANCO)], [("LLEVA ", BLANCO), ("UN NOMBRE.", CEL)]], 92, placa=BARRA), y=Y_T + 30,
     pop=1.08, entra=2)

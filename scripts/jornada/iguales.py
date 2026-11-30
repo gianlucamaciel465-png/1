@@ -416,9 +416,18 @@ def txt(a, b, capa, y=0, x=None, pop=1.0, entra=0, sale=True):
     T.append(d)
 
 
+# v03 (Roma doc 39): letras en x ≤ 950 (a la derecha están los botones de IG): ancho máximo 816 centrado (x 132–948).
+# Los cuatro textos que pasaban (c321–c538) están en y 330–575, arriba de los botones: alcanza con el reposo.
+# V1_VERSION=v02 reproduce la v02.
+V1_VERSION = os.environ.get("V1_VERSION", "v03")
+ANCHO_TXT = None if V1_VERSION == "v02" else 816
+
+
 def mixta(partes, fk, size, sombra=0.8, radio=14):
     """una línea centrada con tramos de distinto color [(texto, color)], con sombra suave."""
     full = "".join(p for p, _ in partes)
+    while ANCHO_TXT and fuente(fk, size).getlength(full) > ANCHO_TXT:
+        size -= 2
     base = capa_texto([full], fk, size, color=(255, 255, 255), sombra=sombra, radio_sombra=radio)
     f = fuente(fk, size)
     d = ImageDraw.Draw(base)
