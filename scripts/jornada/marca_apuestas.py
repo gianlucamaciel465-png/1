@@ -21,7 +21,7 @@ p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", vid, "-vf", f"fps={fps},sca
 import os
 # < 0,45 (≈65 px de ancho a 1080) no se lee en el teléfono. ESC_MAX amplía el tope (1,6 = 232 px): en el reel de D1
 # «betsson» mide ≈480 px y con 1,6 no lo encontraba (control positivo del 30/11)
-escalas = np.geomspace(0.45, float(os.environ.get("ESC_MAX", 1.6)), int(os.environ.get("N_ESC", 16)))
+escalas = np.geomspace(float(os.environ.get("ESC_MIN", 0.45)), float(os.environ.get("ESC_MAX", 1.6)), int(os.environ.get("N_ESC", 16)))
 plantillas = []
 for s in escalas:
     t = cv2.resize(tpl, None, fx=s * R, fy=s * R, interpolation=cv2.INTER_AREA)
