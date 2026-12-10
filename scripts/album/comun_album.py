@@ -17,7 +17,10 @@ PLACA = os.path.join(RAIZ, "TRABAJO/ads2/rcs-placa.jpg")  # rocce.shop/cdn/shop/
 # Línea de cierre por track (todas salen de la ficha de rocce.shop del 09/12 o de lo confirmado por Gianluca).
 LINEAS = {1: "La placa Founders.", 2: "Give history your name.", 3: "Viene con cada remera.",
           4: "Tu número, en El Registro.", 5: "Desde el comienzo.", 6: "Elegí la tuya.",
-          7: "En El Registro:\nnúmero, nombre y proyecto."}
+          7: "En El Registro:\nnúmero, nombre y proyecto.",
+          8: "so f★cking close.", 9: "La primera remera de Roccé."}
+# 10/12: 08 «Costa» y 09 «Forma». Las dos líneas salen de la ficha de Shopify leída el 10/12 («Frente: ROCCÉ y
+# «so f★cking close.»» y «La primera remera de Roccé.»).
 # 10/12 (Roma): «Tu número, para siempre.» y «Número, nombre y proyecto.» debajo de una placa sin número se leían como placa
 # numerada o grabada. El número, el nombre y el proyecto viven en El Registro (rocce.shop: «TU NÚMERO · Permanente, en El
 # Registro», «TU LUGAR EN EL REGISTRO · Opcional · número, nombre y proyecto»). Orden nuevo: 05 Frases, 06 Del scroll.
@@ -146,6 +149,25 @@ def velo_superior(a, fuerza=0.34, alto=560):
     return a.astype(np.uint8)
 
 
+def linea_con_estrella(t, size, color, estrella=(150, 196, 232)):
+    """Línea en Garamond itálica. EB Garamond no tiene «★»: la estrella va en DejaVu y celeste, como en el bordado.
+    Sin estrella da exactamente lo mismo que texto(t, garamond_i) (tracks 01–07 sin cambios)."""
+    f = fuente("garamond_i", size, 400)
+    if "★" not in t: return texto(t, f, color)
+    a, b = t.split("★", 1)
+    fe = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(size * 0.62))
+    partes = [texto(a, f, color), texto("★", fe, estrella), texto(b, f, color)]
+    h = max(p.shape[0] for p in partes); w = sum(p.shape[1] for p in partes) - 16
+    out = np.zeros((h, w, 4), np.uint8); x = 0
+    for i, p in enumerate(partes):
+        dy = int(h * 0.30) if i == 1 else 0
+        hh, ww = p.shape[:2]; hh = min(hh, h - dy)
+        sub = out[dy:dy + hh, x:x + ww]; al = p[:hh, ..., 3:4] / 255.0
+        sub[..., :3] = (sub[..., :3] * (1 - al) + p[:hh, ..., :3] * al).astype(np.uint8)
+        sub[..., 3] = np.maximum(sub[..., 3], p[:hh, ..., 3]); x += ww - 8
+    return out
+
+
 def cierre(k, track, n=78, fondo=NOCHE, desde=None):
     """Cuadro k del cierre común: placa real que entra, brillo que la cruza, etiqueta arriba y la línea del track abajo.
     desde: cuadro previo (RGB) para fundir los 6 primeros cuadros."""
@@ -169,7 +191,7 @@ def cierre(k, track, n=78, fondo=NOCHE, desde=None):
     renglones = LINEAS[track].split("\n")
     y0 = 1030 - 22 * (len(renglones) - 1)
     for i, r in enumerate(renglones):
-        lin = texto(r, fuente("garamond_i", 76, 400), BLANCO_ROTO)
+        lin = linea_con_estrella(r, 76, BLANCO_ROTO)
         pegar(a, lin, 540, y0 + 86 * i + 14 * (1 - suave((k - 16) / 14)), alfa=suave((k - 16) / 14))
     if desde is not None and k < 6:
         t = k / 6
