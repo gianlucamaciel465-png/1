@@ -117,16 +117,15 @@ def con_brillo(placa, esp, u):
     return out.astype(np.uint8)
 
 
-def etiqueta_album(a, track, alfa=1.0, y=300, color=(255, 255, 255)):
-    """«FOUNDERS PRIVÉE 2026» a la izquierda y el número de track a la derecha, chicos, como en un lanzamiento."""
+def etiqueta_album(a, track, alfa=1.0, y=316, color=(255, 255, 255)):   # v07: centro 316, así el tope queda en y ≥ 300
+    """«FOUNDERS PRIVÉE 2026» chico a la izquierda, como en un lanzamiento. Sin número de track (Gianluca, 10/12: el orden
+    lo llevamos nosotros en el documento, no va en pantalla)."""
     f = fuente("tight", 26, 600)
     izq = texto("FOUNDERS PRIVÉE 2026", f, color, tracking=6)
-    der = texto(f"{track:02d}", f, color, tracking=4)
     if sum(color) > 600:                       # sombra suave solo para texto claro sobre foto
         sombra = np.zeros_like(izq); sombra[..., 3] = (izq[..., 3] * 0.45).astype(np.uint8)
         pegar(a, cv2.GaussianBlur(sombra, (0, 0), 4), 72 + izq.shape[1] / 2, y + 2, alfa)
     pegar(a, izq, 72 + izq.shape[1] / 2, y, alfa)
-    pegar(a, der, W - 72 - der.shape[1] / 2, y, alfa)
     return a
 
 
@@ -172,8 +171,6 @@ def cierre(k, track, n=78, fondo=NOCHE, desde=None):
     for i, r in enumerate(renglones):
         lin = texto(r, fuente("garamond_i", 76, 400), BLANCO_ROTO)
         pegar(a, lin, 540, y0 + 86 * i + 14 * (1 - suave((k - 16) / 14)), alfa=suave((k - 16) / 14))
-    num = texto(f"{track:02d}", fuente("tight", 32, 600), GRIS_CEL, tracking=5)
-    pegar(a, num, 540, min(1185, y0 + 86 * (len(renglones) - 1) + 130), alfa=suave((k - 24) / 12))
     if desde is not None and k < 6:
         t = k / 6
         a = (desde.astype(np.float32) * (1 - t) + a.astype(np.float32) * t).astype(np.uint8)

@@ -131,9 +131,9 @@ def macro_frente():
     return Macro(img, [("rocce", roc), ("frase", tag), ("estrella", cel)], (150, 700))
 
 
-def macro_espalda():
+def macro_espalda(x0=950, x1=2750):
     p = os.path.join(T4, "7859_4.5.png")
-    img = np.array(Image.open(p).convert("RGB"))[:, 950:2750].copy()            # espalda (4K horizontal), alto entero
+    img = np.array(Image.open(p).convert("RGB"))[:, x0:x1].copy()               # espalda (4K horizontal), alto entero
     x = img.astype(np.float32)
     luma = 0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2]
     letras = ((luma < 75).astype(np.uint8) * 255)
