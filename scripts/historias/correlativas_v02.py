@@ -3,6 +3,7 @@
 # en la mitad izquierda (tapaba la cabeza), H2 con un solo renglón abajo, H3 con la placa al final y un solo sticker.
 # v03 (dictamen de Roma v02, solo H3): la placa cambiaba de color en el corte 5359→5361; la blanca de 5361 se
 #   neutraliza solo donde es lila (lila_tramo.py) y la placa queda como en la toma. H1 y H2 siguen en v02.
+# v04 (solo H3): lila_tramo.py deja lo cálido (B < R): los ladrillos de IMG_5361 ya no pasan a gris.
 # Formato adoptado de TwoHip / Rotten Future / Juan Trim / Lauti Cardozo: video real en mano, texto nativo
 # de Instagram (renglones con fondo, «Clásica con fondo»), un sticker nativo por historia que se agrega en la app.
 # Uso: python3 correlativas_v02.py CARPETA_SALIDA [H1|H2|H3 ...]
@@ -54,7 +55,7 @@ HISTORIAS = {
         # IMG_5361: la blanca medía B−R +15/+17 y G 11 por debajo (lila). v02 usaba un balance global
         # (rr 1,015 / gg 1,04 / bb 0,955) que dejaba la placa verde agua contra la celeste de 5359 (Roma v02).
         # v03: solo lo lila y casi neutro pasa a gris (lila_tramo.py); placa y cursiva quedan como en la toma.
-        ver="v03",
+        ver="v04",
         # La placa sube hasta y 738 (4,6–5,1 s) y en IMG_5361 baja hasta 1787: la pregunta va arriba (libre en las
         # dos tomas) y los textos abajo mientras la placa está en la mano, y entre la pregunta y la placa después.
         bloques=[(["esto es para los que están", "construyendo algo."], NEGRO, 1520, 0, 193 / 30),

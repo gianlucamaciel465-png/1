@@ -25,7 +25,8 @@ def blur(w, s=1.5):
 
 def lila_a_neutro(a, fuerza=1.0):
     """Misma regla que lila_a_neutro de scripts/jornada/marca_comun.py (rama 0xk1r6, H3 del 29/11):
-    lo frío o lila (B > R o G bajo), casi neutro y no oscuro → gris de su misma luminancia.
+    lo frío o lila (B ≥ R, o G bajo con B ≥ R), casi neutro y no oscuro → gris de su misma luminancia.
+    v04 (Roma, dictamen H3 v03): sin el límite B ≥ R también llevaba a gris los ladrillos (≈ R −14, B +9).
     La cursiva celeste y la placa (G > R por 10 o más) quedan como están."""
     x = a.astype(np.float32)
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
@@ -33,6 +34,7 @@ def lila_a_neutro(a, fuerza=1.0):
     mx = x.max(2); mn = x.min(2); ch = (mx - mn) / np.maximum(mx, 1)
     frio = np.maximum(b - r, (r + b) / 2 - g)
     w = np.clip((frio - 1) / 4, 0, 1)
+    w *= np.clip((b - r + 4) / 4, 0, 1)                   # v04: lo cálido (ladrillos, madera, piel; B < R) queda
     w *= np.clip((10 - (g - r)) / 6, 0, 1)
     w *= np.clip((0.35 - ch) / 0.08, 0, 1)
     w *= np.clip((lum - 60) / 20, 0, 1)
