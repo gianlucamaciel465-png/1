@@ -13,3 +13,10 @@ R4 Seedance draft v1 480p 15s: 49c7e3ed-5034-455f-a1c2-685994b08f78 (refs BE, pr
 R1 unfreeze abuela kling: df9c70ce-4d83-4bc6-911a-1c94909c6cb9 ; R2 m_nf kling: 382b82d9-e309-4642-b599-70ed1d67da2d
 R4 FINAL 1080p (240 cr): b481b3a3-55ad-4785-9998-15e4b32b23cd  (from draft 49c7e3ed). Balance before: 754.5
 R1 music: mus_a 703cf5f6, mus_b d8f2e36c (elevenlabs_music_v2_5, 2x2.62cr)
+
+## R3 v04 (12/12) · tarjetas de estudio, gpt_image_2_6 alta 2k (1520×2688)
+- g0 blanca frente 84541698-820b-4360-ad2e-a9ca5568a56c (refs 5d78fea0 blanca_frente_estudio, 6fe721d3 detalle pecho) — el pecho de la IA se reemplaza por el estampado real (r3_ruleta/pecho/pecho_real.py)
+- g1 blanca espalda 6fc3ca0b-c980-4da9-81e1-e57640579eb0 (refs 4983d8cd blanca_espalda_estudio, 9feb92ea cuadro 4K de IMG_7857)
+- g2 negra frente 60dd3219-320b-476c-a28d-45822481c05a (refs ff9ce24f negra_frente_arena, eb0f78e7 detalle pecho) — pecho reemplazado por el real
+- g5 placa 71b0575d-a585-446d-a3a8-6da5923ac788 (ref 2cbe1b71 rcs-placa) — todas las letras y la raya en oro
+- descartadas: g3 macro 1a007e64-1741-4924-80e6-043439aef357 (lo hizo bordado), g4 placa c3209949-9529-4636-8d0e-19f274844709 (RO azul / CCÉ dorado)

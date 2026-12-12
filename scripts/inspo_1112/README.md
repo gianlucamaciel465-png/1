@@ -24,3 +24,6 @@ Las rutas son las de trabajo de la sesión: /tmp/w/r1..r4, /tmp/w/ref_hf (fotos 
   - stretch_m.py: perchero de 29 a 34 cuadros con flujo DIS.
   - build_r4.py: orden v03, con la mano sobre ROCCÉ como giro.
   - sfx_fc.txt y mix_r4.sh.
+
+## R3 v04 (12/12): «Viene con tu compra.» + tarjetas de estudio
+Orden: `r3_ruleta/real/mask.py` → `real/grade.py` (puesta IMG_7857 6,0 s) → `real/macro_frente.py` (macro real retocado; con /tmp/rb/bin/python) → bajar g0/g1/g2/g5 de Higgsfield a /tmp/w/r3/hf/ (IDs en IDS_higgsfield.md) → `pecho/pecho_real.py` (borra el pecho de la IA con clonado de Poisson y pone el estampado real en la posición medida; `pecho/medir.py` deja medidas.json) → `cards.py` → `build_r3.py` (rueda de `cyc_v04.json`, semilla 3 de `opt2.py`) | enc.sh. `negra_estrella.py` quedó reemplazado por pecho_real.py.

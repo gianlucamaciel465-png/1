@@ -4,6 +4,7 @@ import numpy as np, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H = 1080, 1920
 IN = '/tmp/w/r3/in'
+IN4 = '/tmp/w/r3/in_v04'   # v04: packshots de estudio desde las fotos reales (Higgsfield gpt_image_2_6) y cuadros 4K reales de IMG_7857
 FT = '/tmp/w/fonts'
 NOCHE, NOCHE2 = (12, 22, 34), (17, 31, 48)
 AZUL = (18, 58, 150)
@@ -77,20 +78,16 @@ def mark(img, col, shadow=False):
 
 # ── tarjetas fijas ───────────────────────────────────────────────────────────────────────────────────
 def c_tee_frente():
-    bg = solid(CREMA_L); paste_cut(bg, f'{IN}/blanca_frente.png', 980, 520)
-    return bg  # sin marca: sobre la prenda se leía como parte del estampado (Roma 12/12)
+    return cover(f'{IN4}/tee_frente_estudio.png')   # sin marca: sobre la prenda se leía como parte del estampado (Roma 12/12)
 
 def c_tee_espalda():
-    bg = solid(CREMA_L); paste_cut(bg, f'{IN}/blanca_espalda.png', 900, 240)
-    return bg
+    return cover(f'{IN4}/tee_espalda_estudio.png')
 
 def c_negra():
-    bg = gradient(NOCHE2, NOCHE, glow=(540, 760, 620, 700, (34, 52, 76), 1.0))
-    paste_cut(bg, f'{IN}/negra_frente.png', 1020, 500, shadow=False)
-    return bg
+    return cover(f'{IN4}/negra_estudio.png')
 
 def c_macro():
-    return cover(f'{IN}/m3375_1.0.png', 0.5, 1.0, 1.15)
+    return Image.open(f'{IN4}/macro_frente_real.png').convert('RGB')   # «so f★cking close.» de la foto real de producto, retocada (real/macro_frente.py)
 
 def c_solid(col, mc):
     return mark(solid(col), mc)
@@ -109,22 +106,40 @@ def c_cut_crema(name, width, top):
     bg = solid(CREMA_L); paste_cut(bg, f'{IN}/{name}.png', width, top)
     return bg
 
+_PL = {}
+def _placa_src():
+    if not _PL:
+        _PL['im'] = Image.open(f'{IN4}/placa_estudio.png').convert('RGB')
+        _PL['bg'] = Image.open(f'{IN4}/placa_fondo.png').convert('RGB')   # el mismo fondo de estudio sin la placa (márgenes por fila)
+    return _PL['im'], _PL['bg']
+
+PL_ROCCE = (760, 1255)               # centro del «ROCCÉ» de la placa en el packshot (1520x2688)
+PL_BOT = 1770                        # borde inferior de la placa en el packshot
+PL_SCALE = 0.585                     # la placa queda de ≈ 830 px de ancho, como en v03
+
 def c_placa(settle=0.0):
-    bg = solid(CREMA_L)
-    im = Image.open(f'{IN}/rcs-placa.jpg').convert('RGB').crop((6, 6, 1794, 914))
-    s = 0.478 * (1 + 0.035 * settle)
-    pw, ph = round(im.width * s), round(im.height * s)
-    im = im.resize((pw, ph), Image.LANCZOS)
-    # el «ROCCÉ» de la placa (≈ x 914, y 279 del recorte) cae justo donde está la marca fija
-    x = round(540 - 914 * s); y = round(960 - 279 * s)
-    a = Image.new('L', (pw, ph), 255).filter(ImageFilter.GaussianBlur(0))
-    sh = Image.new('RGBA', (pw, ph), (40, 34, 26, 0)); sh.putalpha(Image.new('L', (pw, ph), 70))
-    shl = Image.new('RGBA', bg.size, (0, 0, 0, 0)); shl.paste(sh, (x + 8, y + 22))
-    shl = shl.filter(ImageFilter.GaussianBlur(26)); bg.paste(shl, (0, 0), shl)
-    bg.paste(im, (x, y))
+    im, bgm = _placa_src()
+    s = PL_SCALE * (1 + 0.035 * settle)
+    iw, ih = round(im.width * s), round(im.height * s)
+    x0 = round(540 - PL_ROCCE[0] * s); y0 = round(960 - PL_ROCCE[1] * s)
+    ims = np.asarray(im.resize((iw, ih), Image.LANCZOS)).astype(np.float32)
+    mod = np.asarray(bgm.resize((iw, ih), Image.LANCZOS)).astype(np.float32)
+    # lienzo: el modelo del fondo en la misma posición, extendido por sus bordes hasta cubrir la pantalla
+    pl, pt = max(0, x0), max(0, y0)
+    pr, pb = max(0, W - (x0 + iw)), max(0, H - (y0 + ih))
+    ext = np.pad(mod, ((pt, pb), (pl, pr), (0, 0)), mode='edge')
+    ox, oy = pl - x0, pt - y0
+    canvas = ext[oy:oy + H, ox:ox + W].copy()
+    # la foto entra con un borde suave lejos de la placa (ahí foto y modelo coinciden)
+    m = Image.new('L', (iw, ih), 0); ImageDraw.Draw(m).rectangle((50, 50, iw - 51, ih - 51), fill=255)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(25))).astype(np.float32)[..., None] / 255
+    comp = ims * m + mod * (1 - m)
+    xa, ya = max(0, x0), max(0, y0); xb, yb = min(W, x0 + iw), min(H, y0 + ih)
+    canvas[ya:yb, xa:xb] = comp[ya - y0:yb - y0, xa - x0:xb - x0]
+    bg = Image.fromarray(np.clip(canvas + 0.5, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(bg)
     f = garamond(56, 480, italic=True)
-    d.text((W / 2, y + ph + 92), 'Viene con cada remera.', font=f, fill=AZUL, anchor='mm')
+    d.text((W / 2, y0 + round(PL_BOT * s) + 80), 'Viene con tu compra.', font=f, fill=AZUL, anchor='mm')
     return bg
 
 def palette(dark=True):
@@ -169,7 +184,7 @@ STATIC = {
     'tagline': c_tagline, 'pal_osc': lambda: palette(True), 'pal_cla': lambda: palette(False),
     'red': lambda: c_foto('c_red'), 'cancha': lambda: c_foto('c_cancha'), 'raqueta': lambda: c_foto('c_raqueta'),
     'sombrillas': lambda: c_foto('c_sombrillas'), 'linea': lambda: c_foto('c_linea2', 0.5, 0.5, 1.0),
-    'detras': lambda: c_cut_crema('detras_escena', 1000, 1010), 'puesta': lambda: c_cut_crema('puesta_espalda', 700, 111),
+    'detras': lambda: c_cut_crema('detras_escena', 1000, 1010), 'puesta': lambda: Image.open(f'{IN4}/puesta_7857_6s.png').convert('RGB'),
     'placa': lambda: c_placa(0.0),
     'aguja': lambda: cover(f'{IN}/aguja.png'), 'tijera': lambda: cover(f'{IN}/tijera.png'),
 }

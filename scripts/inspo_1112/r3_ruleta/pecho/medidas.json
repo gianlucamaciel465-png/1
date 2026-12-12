@@ -1,0 +1,50 @@
+{
+ "blanca_real": {
+  "ruedo": 552,
+  "cuello_y": 353,
+  "estampado": [
+   716,
+   590,
+   828
+  ],
+  "altura": 0.429,
+  "ancho": 0.203,
+  "corrimiento": 0.339
+ },
+ "blanca_tarjeta": {
+  "ruedo": 771,
+  "cuello_y": 648,
+  "estampado": [
+   943,
+   979,
+   1097
+  ],
+  "altura": 0.429,
+  "ancho": 0.2,
+  "corrimiento": 0.338
+ },
+ "negra_real": {
+  "ruedo": 1013,
+  "cuello_y": 364,
+  "estampado": [
+   1282,
+   785,
+   1500
+  ],
+  "altura": 0.416,
+  "ancho": 0.215,
+  "corrimiento": 0.342
+ },
+ "negra_tarjeta": {
+  "ruedo": 749,
+  "cuello_y": 616,
+  "estampado": [
+   933,
+   927,
+   1094
+  ],
+  "altura": 0.415,
+  "ancho": 0.215,
+  "corrimiento": 0.342
+ }
+}
